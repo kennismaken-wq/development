@@ -14,7 +14,7 @@ from django.utils.html import escape
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 
-from klussen import afbeeldingen, voorbeeld
+from klussen import afbeeldingen, volgorde, voorbeeld
 from klussen.forms import BijlageForm, KlusFotoForm
 from klussen.fotoposts import groepeer_in_posts
 from klussen.models import Bijlage, Klus
@@ -896,15 +896,20 @@ def _klusrijen(request, dagen, cellen, vandaag):
     met_data = {pk for pk, _ in gepland} | {pk for pk, _ in mensen}
     # De fotowaaier bij de naam, zelfde voorproefje als op de klussenlijst;
     # de prefetch houdt het op één query voor alle klussen samen.
-    klussen = sorted(
-        Klus.objects.filter(Q(actief=True) | Q(pk__in=met_data | extra)).prefetch_related(
+    # Binnen Aanleg en Van Ee op het begin in de werkplanning, zodat de
+    # regels van boven naar beneden als een trap door het jaar lopen;
+    # Onderhoud op naam. Zie klussen/volgorde.py.
+    klussen = volgorde.op_begin(
+        volgorde.met_begin(Klus.objects.filter(Q(actief=True) | Q(pk__in=met_data | extra))).prefetch_related(
             Prefetch(
                 "bijlagen",
                 queryset=Bijlage.objects.zichtbaar_voor(request.user).order_by("-datum", "-toegevoegd_op"),
                 to_attr="voorbeeld_bijlagen",
             )
-        ),
-        key=lambda k: (SOORT_VOLGORDE.get(k.soort, 9), k.naam.lower()),
+        )
+    )
+    klussen.sort(
+        key=lambda k: (SOORT_VOLGORDE.get(k.soort, 9), "" if k.soort in volgorde.MET_BEGIN else k.naam.lower())
     )
     per_soort = {}
     for klus in klussen:

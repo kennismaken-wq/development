@@ -24,7 +24,7 @@ from uren import export as uren_export
 from uren import bezetting, totalen
 from uren.models import Klusdag
 
-from . import afbeeldingen, bestandstypen, gesprek, kleuren, opdrachtgevers, pdf_thumbnails, voorbeeld
+from . import afbeeldingen, bestandstypen, gesprek, kleuren, opdrachtgevers, pdf_thumbnails, volgorde, voorbeeld
 from .forms import AlleenFotosForm, BijlageForm, KlusForm, KlusFotoForm, NieuweKlusBijlagenForm, ZichtbaarheidForm
 from .fotoposts import groepeer_in_posts
 from .models import Bijlage, Klus, Notitie
@@ -520,6 +520,10 @@ def klus_lijst(request):
     # Zelfde gewaaierde voorproefje als op het startscherm en het foto's-scherm.
     # De prefetch hoort erbij: zonder to_attr haalt items_voor_stapel() de
     # bijlagen per klus apart op en wordt een lijst van tien klussen elf queries.
+    # Alleen voor Aanleg en Van Ee: een queryset met een minimum erin laat
+    # Meta.ordering vallen, en Onderhoud moet juist op naam blijven.
+    if soort in volgorde.MET_BEGIN:
+        klussen = volgorde.met_begin(klussen)
     klussen = list(
         klussen.prefetch_related(
             Prefetch(
@@ -529,6 +533,11 @@ def klus_lijst(request):
             )
         )
     )
+    # Aanleg en Van Ee op hun begin in de werkplanning; wat loopt van vroeg
+    # naar laat, wat klaar is met de laatste bovenaan. Onderhoud heeft geen
+    # begin en blijft op naam (Meta.ordering). Zie klussen/volgorde.py.
+    if soort in volgorde.MET_BEGIN:
+        klussen = volgorde.op_begin(klussen, nieuwste_eerst=(scope == "afgerond"))
     for klus in klussen:
         klus.voorbeeld_items, klus.voorbeeld_meer = voorbeeld.items_voor_stapel(klus)
     # Het groene rondje: gemiste notities op de klussen waar jij bij hoort.

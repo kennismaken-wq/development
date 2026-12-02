@@ -972,12 +972,13 @@ class WerkplanningTest(TestCase):
         antwoord = self.client.get("/aanwezigheid/?dag=2026-09-07")
         rijen = antwoord.context["klusrijen"]
         # alle lopende, aanleg bovenaan en onderhoud onderaan; een afgeronde
-        # alleen als hij in deze periode nog iets heeft
-        self.assertEqual([r["klus"] for r in rijen], [leeg, afgerond, tuin, onderhoud])
+        # alleen als hij in deze periode nog iets heeft. Binnen aanleg op het
+        # begin in de planning (zelfde dag: op naam), zonder begin achteraan.
+        self.assertEqual([r["klus"] for r in rijen], [afgerond, tuin, leeg, onderhoud])
         self.assertNotIn(nog_ouder, [r["klus"] for r in rijen])
-        self.assertIn('<span class="wp-mensen">2 man</span>', rijen[2]["cellen_html"])
+        self.assertIn('<span class="wp-mensen">2 man</span>', rijen[1]["cellen_html"])
         # de notitie wordt ge-escaped
-        self.assertIn("&lt;b&gt;x&lt;/b&gt;", rijen[1]["cellen_html"])
+        self.assertIn("&lt;b&gt;x&lt;/b&gt;", rijen[0]["cellen_html"])
         # een kopje per soort, op de eerste regel van elke groep
         self.assertEqual([r["groep_start"] for r in rijen], [True, False, False, True])
         self.assertEqual([r["groep_aantal"] for r in rijen], [3, 3, 3, 1])
