@@ -36,8 +36,7 @@ INSTALLEERBALK = os.environ.get("KLUSAPP_INSTALLEERBALK", "1" if TESTFUNCTIES el
 
 # Meldingen op de telefoon (pushberichten/), voor de chat per klus. Los van
 # TESTFUNCTIES, zodat ze ook op Maartens omgeving aan kunnen: daar
-# KLUSAPP_PUSHMELDINGEN=1 in de .env zetten (docs/DEPLOY.md). De testmelding
-# "een minuut na sluiten" blijft wel alleen voor TESTFUNCTIES.
+# KLUSAPP_PUSHMELDINGEN=1 in de .env zetten (docs/DEPLOY.md).
 PUSHMELDINGEN = os.environ.get("KLUSAPP_PUSHMELDINGEN", "1" if TESTFUNCTIES else "0") == "1"
 
 # In productie moet de sleutel uit de omgeving komen; lokaal mag een vaste
@@ -91,7 +90,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "medewerkers.context_processors.tegels",
                 "medewerkers.context_processors.wissel",
-                "pushberichten.context_processors.testmelding",
+                "pushberichten.context_processors.pushmeldingen",
             ],
         },
     },

@@ -24,15 +24,15 @@
   </div>
   {% endif %}
 
-  {% if testmelding %}
-    {% comment %} TIJDELIJK / TEST: pushmeldingen aanzetten. Verborgen tot
+  {% if pushmeldingen %}
+    {% comment %} Pushmeldingen aanzetten. Verborgen tot
        static/js/pushmelding.js weet dat het kan en nog niet aan staat. Zelfde
        vorm als het installeerbalkje hierboven. {% endcomment %}
-    <div class="installeer" id="testmelding" hidden>
+    <div class="installeer" id="meldingen-aan" hidden>
       <img src="{% static 'img/icoon-180.png' %}" alt="" width="44" height="44">
       <div class="installeer-tekst">
-        <strong>Testmelding</strong>
-        <span>Zet meldingen aan: een minuut nadat je de app sluit krijg je er een.</span>
+        <strong>Meldingen</strong>
+        <span>Zet meldingen aan, dan mis je geen nieuw bericht bij een klus.</span>
       </div>
       <div class="installeer-knoppen">
         <button type="button" class="knop-stil">Aanzetten</button>

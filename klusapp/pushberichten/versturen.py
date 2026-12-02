@@ -3,19 +3,14 @@ vervangen en er nooit echt iets naar Apple of Google gaat."""
 import base64
 import json
 import logging
-import threading
 
 from cryptography.hazmat.primitives import serialization
-from django.db import close_old_connections
 from py_vapid import Vapid02
 from pywebpush import WebPushException, webpush
 
 from .models import Abonnement, Sleutelpaar
 
 log = logging.getLogger(__name__)
-
-WACHTTIJD = 60  # seconden na het sluiten van de app
-
 
 def sleutelpaar():
     paar = Sleutelpaar.objects.first()
@@ -64,33 +59,3 @@ def stuur(abonnement, titel, tekst, url="/", tag="", ttl=300):
     except Exception:  # netwerk weg, pushdienst onbereikbaar: niet de thread laten crashen
         log.exception("Pushmelding mislukt")
         return False
-
-
-def stuur_als_nog_dicht(abonnement_pk, gesloten_om):
-    """Draait een minuut na het sluiten in een eigen thread. Is de app
-    sindsdien weer geopend (of opnieuw gesloten), dan gebeurt er niets."""
-    close_old_connections()
-    try:
-        abonnement = Abonnement.objects.filter(pk=abonnement_pk).first()
-        if not abonnement or abonnement.gesloten_om != gesloten_om:
-            return False
-        if abonnement.geopend_om and abonnement.geopend_om > gesloten_om:
-            return False
-        return stuur(
-            abonnement,
-            "De Groene M",
-            "Testmelding: je hebt de app een minuut geleden gesloten. Meldingen werken!",
-        )
-    finally:
-        close_old_connections()
-
-
-def plan_na_sluiten(abonnement):
-    """Een eenvoudige timer in het gunicorn-proces: goed genoeg voor deze
-    test. Herstart de server binnen die minuut, dan vervalt de melding."""
-    timer = threading.Timer(
-        WACHTTIJD, stuur_als_nog_dicht, args=(abonnement.pk, abonnement.gesloten_om)
-    )
-    timer.daemon = True
-    timer.start()
-    return timer

@@ -57,9 +57,9 @@
   <script src="{% static 'js/beweging.js' %}"></script>
   <script src="{% static 'js/klus-overgang.js' %}"></script>
   <script src="{% static 'js/app-installeren.js' %}" defer></script>
-  {% if testmelding %}
-    {% comment %} TIJDELIJK / TEST: pushmeldingen, alleen op develop. Zie
-       pushberichten/ en static/js/pushmelding.js. {% endcomment %}
+  {% if pushmeldingen %}
+    {% comment %} Pushmeldingen aanzetten. Zie pushberichten/ en
+       static/js/pushmelding.js. {% endcomment %}
     <meta name="csrf-token" content="{{ csrf_token }}">
     <script src="{% static 'js/pushmelding.js' %}" defer></script>
   {% endif %}

@@ -1,19 +1,17 @@
-"""Meldingen aanzetten en de app dicht/open melden. Alles geeft 404 als
-settings.PUSHMELDINGEN uit staat. De testmelding een minuut na het sluiten
-komt alleen met TESTFUNCTIES (develop)."""
+"""Meldingen aanzetten op een toestel. Alles geeft 404 als
+settings.PUSHMELDINGEN uit staat."""
 import json
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
-from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from . import versturen
 from .models import Abonnement
 
 
-def _alleen_test():
+def _alleen_als_aan():
     if not settings.PUSHMELDINGEN:
         raise Http404
 
@@ -21,14 +19,14 @@ def _alleen_test():
 @login_required
 @require_GET
 def sleutel(request):
-    _alleen_test()
+    _alleen_als_aan()
     return JsonResponse({"sleutel": versturen.sleutelpaar().publiek})
 
 
 @login_required
 @require_POST
 def aanmelden(request):
-    _alleen_test()
+    _alleen_als_aan()
     try:
         data = json.loads(request.body)
         endpoint = data["endpoint"]
@@ -42,26 +40,4 @@ def aanmelden(request):
         endpoint=endpoint,
         defaults={"medewerker": request.user, "p256dh": p256dh, "auth": auth},
     )
-    return HttpResponse(status=204)
-
-
-@login_required
-@require_POST
-def status(request):
-    """De app meldt zich 'dicht' (visibilitychange naar hidden) of 'open'.
-    Komt binnen via navigator.sendBeacon, dus als formulier met CSRF-token."""
-    _alleen_test()
-    endpoint = request.POST.get("endpoint", "")
-    abonnement = Abonnement.objects.filter(endpoint=endpoint, medewerker=request.user).first()
-    if not abonnement:
-        return HttpResponse(status=204)
-    nu = timezone.now()
-    if request.POST.get("stand") == "dicht":
-        abonnement.gesloten_om = nu
-        abonnement.save(update_fields=["gesloten_om"])
-        if settings.TESTFUNCTIES:
-            versturen.plan_na_sluiten(abonnement)
-    else:
-        abonnement.geopend_om = nu
-        abonnement.save(update_fields=["geopend_om"])
     return HttpResponse(status=204)

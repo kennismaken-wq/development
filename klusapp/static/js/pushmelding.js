@@ -1,11 +1,8 @@
-/* TIJDELIJK / TEST: pushmeldingen (zie pushberichten/). Alleen geladen op
-   develop (settings.TESTFUNCTIES), via basis.html.
-   - Op het startscherm staat een knop "Meldingen aanzetten" (#testmelding).
-     Op de iPhone werkt dat alleen in de app op het beginscherm, en iOS vraagt
-     pas toestemming na een tik: daarom een knop en geen automatische vraag.
-   - Op elk scherm: gaat de app naar de achtergrond, dan meldt hij zich
-     "dicht" bij de server; komt hij terug, dan "open". De server stuurt een
-     minuut na "dicht" een melding als er intussen geen "open" kwam. */
+/* Pushmeldingen aanzetten (zie pushberichten/). Alleen geladen als
+   settings.PUSHMELDINGEN aan staat, via basis.html.
+   Op het startscherm staat een knop "Aanzetten" (#meldingen-aan). Op de
+   iPhone werkt dat alleen in de app op het beginscherm, en iOS vraagt pas
+   toestemming na een tik: daarom een knop en geen automatische vraag. */
 (function () {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
 
@@ -47,25 +44,8 @@
     });
   }
 
-  function meld(stand) {
-    abonnement().then(function (abo) {
-      if (!abo) return;
-      var form = new FormData();
-      form.append("csrfmiddlewaretoken", csrf);
-      form.append("endpoint", abo.endpoint);
-      form.append("stand", stand);
-      navigator.sendBeacon("/push/status/", form);
-    }).catch(function () {});
-  }
-
-  document.addEventListener("visibilitychange", function () {
-    meld(document.visibilityState === "hidden" ? "dicht" : "open");
-  });
-  // pageshow: ook bij terugkomen uit de achtergrond-cache van de browser
-  window.addEventListener("pageshow", function () { meld("open"); });
-
   document.addEventListener("DOMContentLoaded", function () {
-    var blok = document.getElementById("testmelding");
+    var blok = document.getElementById("meldingen-aan");
     if (!blok) return;
     var knop = blok.querySelector("button");
     var uitleg = blok.querySelector(".installeer-tekst span");
@@ -77,7 +57,7 @@
     knop.addEventListener("click", function () {
       knop.disabled = true;
       aanzetten().then(function () {
-        uitleg.textContent = "Aan! Sluit de app en wacht een minuut.";
+        uitleg.textContent = "Aan! Je krijgt nu een melding bij een nieuw bericht.";
         knop.hidden = true;
       }).catch(function () {
         uitleg.textContent = "Dat lukte niet. Op de iPhone werkt het alleen in de app op je beginscherm.";
