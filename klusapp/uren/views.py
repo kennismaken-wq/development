@@ -1336,8 +1336,15 @@ def cijfers(request):
     vandaag = periode.vandaag()
     jaren = cijfersommen.jaren_met_uren(vandaag)
     keuze = request.GET.get("jaar", "")
-    jaar = int(keuze) if keuze.isdigit() and int(keuze) in jaren else vandaag.year
-    context = cijfersommen.jaaroverzicht(jaar)
+    # try en geen isdigit(): "²" is volgens Python een cijfer, maar int() kan er
+    # niets mee en dan stond hier een 500 (stresstest 02-12-2026).
+    try:
+        jaar = int(keuze)
+    except ValueError:
+        jaar = vandaag.year
+    if jaar not in jaren:
+        jaar = vandaag.year
+    context = cijfersommen.jaaroverzicht(jaar, is_dit_jaar=(jaar == vandaag.year))
     context.update(
         {
             "vorig_jaar": jaar - 1 if jaar - 1 in jaren else None,

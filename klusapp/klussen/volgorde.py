@@ -9,7 +9,7 @@ en blijft op naam.
 """
 from datetime import date
 
-from django.db.models import Min
+from django.db.models import OuterRef, Subquery
 
 from .models import Klus
 
@@ -18,9 +18,15 @@ MET_BEGIN = (Klus.Soort.AANLEG, Klus.Soort.VAN_EE)
 
 def met_begin(klussen):
     """Zet op elke klus uit de queryset `eerste_klusdag` en `eerste_inzet`,
-    waar begin_van() mee rekent. Twee joins in één query vermenigvuldigen de
-    rijen, maar een minimum heeft daar geen last van."""
-    return klussen.annotate(eerste_klusdag=Min("klusdagen__datum"), eerste_inzet=Min("inzet__datum"))
+    waar begin_van() mee rekent. Twee losse subqueries: klusdagen en inzet
+    in één query joinen gaf per klus klusdagen × inzet rijen (91.000 bij een
+    jaar proefdata, stresstest 02-12-2026) en dat groeit elk jaar door."""
+    from uren.models import Inzet, Klusdag
+
+    def eerste(model):
+        return Subquery(model.objects.filter(klus=OuterRef("pk")).order_by("datum").values("datum")[:1])
+
+    return klussen.annotate(eerste_klusdag=eerste(Klusdag), eerste_inzet=eerste(Inzet))
 
 
 def begin_van(klus):

@@ -88,3 +88,36 @@ class CijfersTest(TestCase):
         self.assertIn(f'href="{reverse("cijfers")}"', self.client.get(reverse("start")).content.decode())
         self.client.force_login(self.sam)
         self.assertNotIn(f'href="{reverse("cijfers")}"', self.client.get(reverse("start")).content.decode())
+
+    def test_onleesbaar_jaar_geeft_geen_fout(self):
+        # "²" is voor isdigit() een cijfer, maar int() kan er niets mee.
+        for jaar in ("²", "-1", "2026.5", "9" * 30, "abc"):
+            antwoord = self.client.get(reverse("cijfers"), {"jaar": jaar})
+            self.assertEqual(antwoord.status_code, 200, jaar)
+            self.assertEqual(antwoord.context["jaar"], date.today().year)
+
+    def test_percentages_tellen_op_tot_honderd(self):
+        van_ee = Klus.objects.create(naam="Kristal", soort=Klus.Soort.VAN_EE)
+        # 42,4% + 49,5% + 8,1%: los afgerond 42 + 50 + 8, met andere getallen 101
+        self.blok(self.sam, self.tuin, date(2026, 3, 2), 8, 15)      # 420 min
+        self.blok(self.sam, self.park, date(2026, 3, 3), 8, 16)      # 480 min
+        self.blok(self.sam, van_ee, date(2026, 3, 4), 8, 9)          # 60 min
+        self.blok(self.maarten, van_ee, date(2026, 3, 4), 9, 10)     # 60 min
+        self.blok(self.maarten, self.park, date(2026, 3, 5), 8, 10)  # 120 min
+        soorten = self.cijfers()["soorten"]
+        self.assertEqual(sum(s["procent"] for s in soorten), 100)
+
+    def test_begroting_in_een_jaar_dat_voorbij_is(self):
+        vorig = date.today().year - 1
+        self.blok(self.sam, self.park, date(vorig, 6, 1), 8, 13)
+        antwoord = self.client.get(reverse("cijfers"), {"jaar": vorig})
+        # alleen de klus met uren in dat jaar; de lopende klus zonder uren niet
+        self.assertEqual([r["klus"] for r in antwoord.context["begroting"]], [self.park])
+        html = antwoord.content.decode()
+        self.assertIn(f"in {vorig}", html)
+        self.assertNotIn("dit jaar", html)
+
+    def test_maandlabel_in_hele_uren(self):
+        self.blok(self.sam, self.tuin, date(2026, 3, 2), 8, 12)
+        Uurblok.objects.create(medewerker=self.sam, klus=self.tuin, datum=date(2026, 3, 3), begintijd=time(8), eindtijd=time(8, 15))
+        self.assertEqual(self.cijfers()["maanden"][2]["uren"], "4")

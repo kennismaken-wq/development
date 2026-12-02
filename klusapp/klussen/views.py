@@ -35,6 +35,11 @@ from .models import Bijlage, Klus, Notitie
 DUBBEL_BINNEN = timedelta(seconds=30)
 
 
+# Voor klusformulier.js: welke afrekening en factuurperiode bij een soort
+# horen, zodat de pillen meespringen als je de soort kiest.
+STANDAARD_AFSPRAAK_JSON = {str(soort): [str(a), str(p)] for soort, (a, p) in Klus.STANDAARD_AFSPRAAK.items()}
+
+
 def _terug_naar(request, standaard):
     """Na uploaden terug naar het scherm waar je vandaan kwam.
 
@@ -540,8 +545,7 @@ def klus_lijst(request):
     # Zelfde gewaaierde voorproefje als op het startscherm en het foto's-scherm.
     # De prefetch hoort erbij: zonder to_attr haalt items_voor_stapel() de
     # bijlagen per klus apart op en wordt een lijst van tien klussen elf queries.
-    # Alleen voor Aanleg en Van Ee: een queryset met een minimum erin laat
-    # Meta.ordering vallen, en Onderhoud moet juist op naam blijven.
+    # Alleen voor Aanleg en Van Ee; Onderhoud blijft op naam.
     if soort in volgorde.MET_BEGIN:
         klussen = volgorde.met_begin(klussen)
     klussen = list(
@@ -844,6 +848,7 @@ def klus_nieuw(request):
         "klussen/klus_form.html",
         {
             "formulier": formulier,
+            "standaard_afspraak": STANDAARD_AFSPRAAK_JSON,
             "bijlagenformulier": bijlagenformulier,
             "nieuw": True,
             "terugpijl": terugpijl or reverse("klussen"),
@@ -877,6 +882,7 @@ def klus_bewerken(request, pk):
         "klussen/klus_form.html",
         {
             "formulier": formulier,
+            "standaard_afspraak": STANDAARD_AFSPRAAK_JSON,
             "klus": klus,
             "nieuw": False,
             "terugpijl": terug_naar_klus,

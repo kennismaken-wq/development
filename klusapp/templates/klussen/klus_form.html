@@ -106,6 +106,7 @@
        aantikt krijgt wat bij de soort hoort: aanleg vaste prijs bij
        oplevering, onderhoud op uren per maand, Van Ee op uren per opdracht
        (Klus.STANDAARD_AFSPRAAK). {% endcomment %}
+    {{ standaard_afspraak|json_script:"standaard-afspraak" }}
     <label id="afrekening-label">{{ formulier.afrekening.label }}</label>
     <div class="keuzes" role="radiogroup" aria-labelledby="afrekening-label">
       {% for keuze in formulier.afrekening %}

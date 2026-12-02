@@ -42,7 +42,7 @@ def jaren_met_uren(vandaag):
     return list(range(eerste.year if eerste else vandaag.year, vandaag.year + 1))
 
 
-def jaaroverzicht(jaar):
+def jaaroverzicht(jaar, is_dit_jaar=True):
     """Alles wat het scherm toont voor één kalenderjaar."""
     blokken = Uurblok.objects.filter(datum__year=jaar, medewerker__verborgen=False).values_list(
         "medewerker_id", "klus_id", "datum", "begintijd", "eindtijd"
@@ -70,7 +70,8 @@ def jaaroverzicht(jaar):
         maanden.append(
             {
                 "naam": MAANDEN[nummer],
-                "uren": als_uren(som) if som else "",
+                # hele uren: "46,25" past op een telefoon niet boven de staaf
+                "uren": str(round(som / 60)) if som else "",
                 "minuten": som,
                 # hoogte van de hele staaf, en per soort het aandeel erin
                 "hoogte": _procent(som, drukste_maand),
@@ -82,8 +83,13 @@ def jaaroverzicht(jaar):
     for soort in SOORTEN:
         minuten = sum(m[soort] for m in per_maand)
         soorten.append(
-            {"soort": soort, "label": Klus.Soort(soort).label, "uren": als_uren(minuten), "procent": _procent(minuten, totaal)}
+            {"soort": soort, "label": Klus.Soort(soort).label, "minuten": minuten, "uren": als_uren(minuten),
+             "procent": _procent(minuten, totaal)}
         )
+    # Los afgerond kan het 101% worden (42 + 50 + 9). Het verschil gaat naar
+    # de grootste, daar valt een procent het minst op.
+    if totaal:
+        max(soorten, key=lambda s: s["minuten"])["procent"] += 100 - sum(s["procent"] for s in soorten)
 
     mensen = []
     meeste = max((m["minuten"] for m in per_mens.values()), default=0)
@@ -121,18 +127,19 @@ def jaaroverzicht(jaar):
         "soorten": soorten,
         "mensen": mensen,
         "klussen": top,
-        "begroting": begroting(jaar, per_klus),
+        "begroting": begroting(jaar, per_klus, is_dit_jaar),
         "leeg": not totaal,
     }
 
 
-def begroting(jaar, minuten_dit_jaar):
+def begroting(jaar, minuten_dit_jaar, is_dit_jaar=True):
     """Klussen met begrote uren, de grootste overschrijding bovenaan.
 
     Aanleg en Van Ee zijn projecten: daar tellen alle uren van de klus, ook
     die van vorig jaar. Onderhoud is per jaar begroot, dus daar tellen de
-    uren van het gekozen jaar. Een klus zonder uren in dit jaar staat er
-    alleen als hij nog loopt.
+    uren van het gekozen jaar. Een klus zonder uren in het gekozen jaar staat
+    er alleen als hij nog loopt én je naar het lopende jaar kijkt: in een
+    jaar dat voorbij is, zegt "0 van 100" niets meer.
     """
     rijen = []
     kandidaten = Klus.objects.filter(begrote_uren__gt=0)
@@ -145,7 +152,7 @@ def begroting(jaar, minuten_dit_jaar):
 
     for klus in kandidaten:
         dit_jaar = minuten_dit_jaar.get(klus.pk, 0)
-        if not dit_jaar and not klus.actief:
+        if not dit_jaar and not (klus.actief and is_dit_jaar):
             continue
         per_jaar = klus.soort == Klus.Soort.ONDERHOUD
         gewerkt = dit_jaar if per_jaar else alle_jaren.get(klus.pk, 0)

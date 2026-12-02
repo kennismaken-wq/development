@@ -420,6 +420,27 @@
   window.addEventListener("scroll", volgVeld, true);
   window.addEventListener("resize", volgVeld);
 
+  // De afspraak (afrekening en factuurperiode) hoort bij de soort: aanleg
+  // vaste prijs bij oplevering, onderhoud op uren per maand. Kies je een
+  // andere soort, dan springen de pillen mee, zodat je ziet wat er wordt
+  // opgeslagen. Wat je daarna zelf aantikt blijft staan. Bij een nieuwe klus
+  // staat de standaard er meteen; een bestaande klus houdt wat hij had.
+  const standaardBron = document.getElementById("standaard-afspraak");
+  const standaardAfspraak = standaardBron ? JSON.parse(standaardBron.textContent) : {};
+  function zetStandaardAfspraak() {
+    const soort = document.querySelector("input[name=soort]:checked");
+    const keuze = soort && standaardAfspraak[soort.value];
+    if (!keuze) return;
+    ["afrekening", "factuurperiode"].forEach(function (veld, i) {
+      const pil = document.querySelector('input[name="' + veld + '"][value="' + keuze[i] + '"]');
+      if (pil) pil.checked = true;
+    });
+  }
+  document.querySelectorAll("input[name=soort]").forEach(function (knop) {
+    knop.addEventListener("change", zetStandaardAfspraak);
+  });
+  if (!document.querySelector("input[name=afrekening]:checked")) zetStandaardAfspraak();
+
   // Ook meteen bij het openen: een formulier dat terugkomt met een
   // validatiefout moet dezelfde staat tonen als waarin het werd verstuurd.
   bijwerken();

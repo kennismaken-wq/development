@@ -70,7 +70,7 @@
         <li class="cf-rij{% if rij.over %} cf-over{% endif %}">
           <a class="cf-rijkop" href="{{ rij.klus.get_absolute_url }}?terug={{ request.get_full_path|urlencode }}">
             <span class="naam">{{ rij.klus.naam }} <span class="cf-stil">· {{ rij.klus.get_afrekening_display|lower }}</span></span>
-            <span class="cf-waarde">{{ rij.gewerkt }} van {{ rij.begroot }} u{% if rij.per_jaar %} <span class="cf-stil">dit jaar</span>{% endif %}</span>
+            <span class="cf-waarde">{{ rij.gewerkt }} van {{ rij.begroot }} u{% if rij.per_jaar %} <span class="cf-stil">in {{ jaar }}</span>{% endif %}</span>
           </a>
           <span class="cf-balk"><span style="width:{{ rij.breedte }}%"></span></span>
           <span class="cf-onder">{% if rij.over %}{{ rij.verschil }} uur over de begroting ({{ rij.procent }}%){% else %}nog {{ rij.verschil }} uur over ({{ rij.procent }}% gebruikt){% endif %}</span>

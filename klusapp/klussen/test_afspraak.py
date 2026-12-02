@@ -109,3 +109,9 @@ class AfspraakTest(TestCase):
         html = antwoord.content.decode()
         self.assertNotIn('name="factuur"', html)
         self.assertNotIn("gefactureerd-badge", html)
+
+    def test_formulier_geeft_de_standaard_per_soort_mee(self):
+        # klusformulier.js zet de pillen op wat bij de gekozen soort hoort
+        antwoord = self.client.get(reverse("klus_nieuw"))
+        self.assertEqual(antwoord.context["standaard_afspraak"]["onderhoud"], ["op_uren", "maand"])
+        self.assertIn('id="standaard-afspraak"', antwoord.content.decode())

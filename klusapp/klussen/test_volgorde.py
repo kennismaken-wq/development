@@ -79,3 +79,14 @@ class VolgordeTest(TestCase):
             [rij["klus"].naam for rij in antwoord.context["klusrijen"]],
             ["Zandpad", "Aaltjesweg", "Kristal", "Pinasplein", "Akkerweg", "Zwaluwhof"],
         )
+
+    def test_veel_planning_vermenigvuldigt_de_query_niet(self):
+        from . import volgorde
+
+        klus = self.klus("Groot", date(2026, 3, 1))
+        for dag in range(1, 21):
+            Klusdag.objects.create(klus=klus, datum=date(2026, 4, dag))
+            Inzet.objects.create(klus=klus, medewerker=self.sam, datum=date(2026, 5, dag))
+        sql = str(volgorde.met_begin(Klus.objects.all()).query)
+        self.assertNotIn("JOIN", sql)
+        self.assertEqual(volgorde.begin_van(volgorde.met_begin(Klus.objects.all()).get()), date(2026, 4, 1))
