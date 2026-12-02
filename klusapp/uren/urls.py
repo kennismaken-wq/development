@@ -13,4 +13,5 @@ urlpatterns = [
     path("mijn-aanwezigheid/", views.mijn_aanwezigheid, name="mijn_aanwezigheid"),
     path("planbord/", views.planbord, name="planbord"),
     path("export/", views.urenexport, name="urenexport"),
+    path("cijfers/", views.cijfers, name="cijfers"),
 ]

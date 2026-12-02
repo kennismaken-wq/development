@@ -102,6 +102,30 @@
       {% endif %}
     </div>
 
+    {% comment %} De afspraak met de klant, per klus (fase 2). Wie niets
+       aantikt krijgt wat bij de soort hoort: aanleg vaste prijs bij
+       oplevering, onderhoud op uren per maand, Van Ee op uren per opdracht
+       (Klus.STANDAARD_AFSPRAAK). {% endcomment %}
+    <label id="afrekening-label">{{ formulier.afrekening.label }}</label>
+    <div class="keuzes" role="radiogroup" aria-labelledby="afrekening-label">
+      {% for keuze in formulier.afrekening %}
+        <label class="keuzepil kies">{{ keuze.tag }}<span class="vlak">{{ keuze.choice_label }}</span></label>
+      {% endfor %}
+    </div>
+    {% for fout in formulier.afrekening.errors %}<p class="fout">{{ fout }}</p>{% endfor %}
+
+    <label id="factuurperiode-label">{{ formulier.factuurperiode.label }}</label>
+    <div class="keuzes" role="radiogroup" aria-labelledby="factuurperiode-label">
+      {% for keuze in formulier.factuurperiode %}
+        <label class="keuzepil kies">{{ keuze.tag }}<span class="vlak">{{ keuze.choice_label }}</span></label>
+      {% endfor %}
+    </div>
+    {% for fout in formulier.factuurperiode.errors %}<p class="fout">{{ fout }}</p>{% endfor %}
+
+    <label for="{{ formulier.begrote_uren.id_for_label }}">{{ formulier.begrote_uren.label }}</label>
+    {{ formulier.begrote_uren }}
+    {% for fout in formulier.begrote_uren.errors %}<p class="fout">{{ fout }}</p>{% endfor %}
+
     <label for="{{ formulier.beschrijving.id_for_label }}">{{ formulier.beschrijving.label }}</label>
     {{ formulier.beschrijving }}
     {% for fout in formulier.beschrijving.errors %}<p class="fout">{{ fout }}</p>{% endfor %}
@@ -129,6 +153,12 @@
       {% endfor %}
     </div>
     {% for fout in formulier.actief.errors %}<p class="fout">{{ fout }}</p>{% endfor %}
+    {% comment %} Een extra vinkje naast de staat, geen derde staat: een klus
+       is actief of afgerond, en daarnaast wel of niet gefactureerd. {% endcomment %}
+    <div class="keuzes" style="margin-top:.5rem">
+      <label class="keuzepil kies">{{ formulier.gefactureerd }}<span class="vlak">{{ formulier.gefactureerd.label }}</span></label>
+    </div>
+    {% for fout in formulier.gefactureerd.errors %}<p class="fout">{{ fout }}</p>{% endfor %}
 
     {% if bijlagenformulier %}
       {% comment %} Twee stapels, twee velden: foto's van de situatie, en de

@@ -40,6 +40,11 @@ PICTOGRAMMEN = {
         '<line x1="19" y1="20" x2="19" y2="14"/>'
         '<line x1="3" y1="20" x2="21" y2="20"/>'
     ),
+    "cijfers": (
+        '<path d="M4 19V5"/>'
+        '<path d="M4 19h16"/>'
+        '<polyline points="7 15 11 10 14 13 19 7"/>'
+    ),
     "aanwezigheid": (
         '<circle cx="12" cy="12" r="9"/>'
         '<path d="M8 12.5l2.5 2.5L16 9.5"/>'

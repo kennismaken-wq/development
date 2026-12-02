@@ -66,12 +66,10 @@
   // Alles in de filterrij (soort-pillen en "Ook afgeronde") ververst de lijst.
   // Zonder dit script submit de noscript-knop het formulier en werkt hetzelfde
   // filter gewoon, alleen met een volledige herlading.
-  const filterrij = document.getElementById("klus-filters");
-  if (filterrij) {
-    filterrij.querySelectorAll("input").forEach(function (knop) {
-      knop.addEventListener("change", verversen);
-    });
-  }
+  // Ook de tweede rij van de eigenaar: gefactureerd en "uren sinds".
+  document.querySelectorAll("#klus-filters input, #klus-extra-filters input").forEach(function (knop) {
+    knop.addEventListener("change", verversen);
+  });
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();

@@ -95,7 +95,11 @@ class KlusForm(VersieMixin, forms.ModelForm):
 
     class Meta:
         model = Klus
-        fields = ["soort", "opdrachtgever", "email", "adres", "plaats", "naam", "startdatum", "beschrijving", "betrokkenen", "kleur", "actief"]
+        fields = [
+            "soort", "opdrachtgever", "email", "adres", "plaats", "naam", "startdatum",
+            "afrekening", "factuurperiode", "begrote_uren",
+            "beschrijving", "betrokkenen", "kleur", "actief", "gefactureerd",
+        ]
         widgets = {
             # Twee keuzepillen in plaats van een <select>: dit is de keuze die
             # bepaalt wat de rest van het formulier betekent, en die hoort er
@@ -103,6 +107,11 @@ class KlusForm(VersieMixin, forms.ModelForm):
             # De opmaak zit in .keuzepil (app.css), hetzelfde component als de
             # standen op het aanwezigheidsscherm.
             "soort": forms.RadioSelect,
+            # Zelfde keuzepillen. Niets gekozen = wat bij de soort hoort, zie
+            # Klus.STANDAARD_AFSPRAAK.
+            "afrekening": forms.RadioSelect,
+            "factuurperiode": forms.RadioSelect,
+            "begrote_uren": forms.NumberInput(attrs={"inputmode": "numeric", "placeholder": "bv. 120"}),
             # format="%Y-%m-%d" is verplicht bij type="date": zonder dat rendert
             # Django een bestaande datum in het Nederlandse formaat en toont de
             # browser een leeg veld.
@@ -126,6 +135,10 @@ class KlusForm(VersieMixin, forms.ModelForm):
         }
         labels = {
             "betrokkenen": "Betrokken",
+            "gefactureerd": "Gefactureerd",
+            "afrekening": "Afrekening",
+            "factuurperiode": "Factureren",
+            "begrote_uren": "Begrote uren (bij onderhoud: per jaar)",
             "naam": "Naam",
             "soort": "Soort",
             "startdatum": "Startdatum",
@@ -148,6 +161,9 @@ class KlusForm(VersieMixin, forms.ModelForm):
         # Niet via required=True maar in clean(): bij Van Ee staat het veld niet
         # in beeld en vult de server de opdrachtgever zelf in.
         self.fields["opdrachtgever"].required = False
+        # Geen lege pil "---------": niets aantikken is hier al een keuze.
+        for veld in ("afrekening", "factuurperiode"):
+            self.fields[veld].choices = [k for k in self.fields[veld].choices if k[0]]
         # Iedereen die nu in dienst is, de eigenaar ook. Wie al betrokken was
         # en inmiddels uit dienst is, blijft kiesbaar: anders verdwijnt hij
         # stilletjes uit de klus zodra iemand het formulier opslaat.
@@ -184,6 +200,12 @@ class KlusForm(VersieMixin, forms.ModelForm):
             gegevens["aantal_werkdagen"] = None
         elif not gegevens.get("startdatum"):
             self.add_error("startdatum", "Vul de startdatum van de klus in.")
+        # Een nieuwe klus waar niets is aangetikt krijgt wat bij de soort
+        # hoort. Bij een bestaande klus staat de pil al op wat er was.
+        standaard = Klus.STANDAARD_AFSPRAAK.get(gegevens.get("soort"))
+        if standaard:
+            gegevens["afrekening"] = gegevens.get("afrekening") or standaard[0]
+            gegevens["factuurperiode"] = gegevens.get("factuurperiode") or standaard[1]
         return gegevens
 
 

@@ -1,5 +1,5 @@
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 from urllib.parse import urlencode
 from pathlib import Path
 
@@ -513,6 +513,26 @@ def klus_lijst(request):
         scope = "actief"
 
     klussen = Klus.objects.filter(soort=soort, actief=(scope == "actief"))
+    # Twee filters voor de eigenaar, om te zien wat er nog te factureren
+    # valt: wel of niet gefactureerd, en op welke klussen er sinds een datum
+    # uren zijn geschreven. Een medewerker heeft ze niet, ook niet via de url.
+    factuur, sinds = "", None
+    if request.user.is_eigenaar:
+        factuur = request.GET.get("factuur", "")
+        if factuur not in ("ja", "nee"):
+            factuur = ""
+        if factuur:
+            klussen = klussen.filter(gefactureerd=(factuur == "ja"))
+        try:
+            sinds = date.fromisoformat(request.GET.get("sinds", ""))
+        except ValueError:
+            sinds = None
+        if sinds:
+            from uren.models import Uurblok
+
+            klussen = klussen.filter(
+                pk__in=Uurblok.objects.filter(datum__gte=sinds, medewerker__verborgen=False).values("klus_id")
+            )
     if zoek:
         klussen = klussen.filter(
             Q(naam__icontains=zoek) | Q(adres__icontains=zoek) | Q(plaats__icontains=zoek)
@@ -559,7 +579,12 @@ def klus_lijst(request):
             # Voor de lege staat. "Nog geen klussen" is onwaar zodra er wel
             # klussen zijn maar niet in dit filter; dan lijkt het alsof er niets
             # bestaat. Hier staat dus welke twee knoppen niets opleverden.
-            "lege_melding": _lege_melding(soort, scope),
+            "lege_melding": (
+                "Geen klussen met deze filters." if factuur or sinds else _lege_melding(soort, scope)
+            ),
+            "factuur": factuur,
+            "factuur_keuzes": [("", "Alles"), ("nee", "Niet gefactureerd"), ("ja", "Gefactureerd")],
+            "sinds": sinds,
         },
     )
 

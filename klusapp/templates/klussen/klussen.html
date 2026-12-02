@@ -62,6 +62,27 @@
     <noscript><button type="submit" form="klus-zoekform" class="knop-stil">Filteren</button></noscript>
   </div>
 
+  {% comment %} Alleen voor de eigenaar: wat er nog te factureren valt. Wel of
+     niet gefactureerd, en op welke klussen er sinds een datum uren zijn
+     geschreven. Een gewoon datumveld, dus op de iPhone het eigen datumwiel. {% endcomment %}
+  {% if user.is_eigenaar %}
+    <div class="foto-filterrij keuzes klus-extra-filters" id="klus-extra-filters">
+      <span class="keuzegroep" role="radiogroup" aria-label="Filter op gefactureerd">
+        {% for waarde, label in factuur_keuzes %}
+          <label class="keuzepil kies">
+            <input type="radio" name="factuur" value="{{ waarde }}" form="klus-zoekform"
+                   {% if factuur == waarde %}checked{% endif %}>
+            <span class="vlak">{{ label }}</span>
+          </label>
+        {% endfor %}
+      </span>
+      <label class="klus-sinds">
+        <span>Uren sinds</span>
+        <input type="date" name="sinds" value="{{ sinds|date:'Y-m-d' }}" form="klus-zoekform">
+      </label>
+    </div>
+  {% endif %}
+
   {% include "klussen/_klussenlijst.html" %}
 
   {% load static %}

@@ -23,6 +23,7 @@ from medewerkers.models import Medewerker
 from medewerkers.rechten import alleen_eigenaar
 
 from . import bezetting, export, kalender, periode, totalen
+from . import cijfers as cijfersommen
 from .forms import UurblokForm, UurblokFotosForm
 from .models import Aanwezigheid, Dagnotitie, Inzet, Klusdag, Uurblok
 
@@ -1325,3 +1326,23 @@ def urenexport(request):
             "totalen": totalen,
         },
     )
+
+
+@alleen_eigenaar
+def cijfers(request):
+    """Statistieken voor de eigenaar (fase 2): een jaar in één scherm. Waar
+    de uren heen gaan, wie ze schreef, welke klussen het meest kosten en
+    waar de uren over de begroting lopen. De sommen staan in uren/cijfers.py."""
+    vandaag = periode.vandaag()
+    jaren = cijfersommen.jaren_met_uren(vandaag)
+    keuze = request.GET.get("jaar", "")
+    jaar = int(keuze) if keuze.isdigit() and int(keuze) in jaren else vandaag.year
+    context = cijfersommen.jaaroverzicht(jaar)
+    context.update(
+        {
+            "vorig_jaar": jaar - 1 if jaar - 1 in jaren else None,
+            "volgend_jaar": jaar + 1 if jaar + 1 in jaren else None,
+            "is_dit_jaar": jaar == vandaag.year,
+        }
+    )
+    return render(request, "uren/cijfers.html", context)

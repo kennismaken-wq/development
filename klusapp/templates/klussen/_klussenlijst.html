@@ -14,6 +14,7 @@
               {% include "klussen/_ongelezen.html" %}
               <span class="klusregel-tekst">
                 <span class="soort-badge">{{ klus.get_soort_display }}</span>
+                {% if user.is_eigenaar and klus.gefactureerd %}<span class="soort-badge gefactureerd-badge">Gefactureerd</span>{% endif %}
                 <span class="naam">
                   <span class="vlek" style="background:linear-gradient(150deg, {{ kleur }}D9, {{ kleur }}73); border-color:{{ kleur }}"></span>
                   {{ klus.naam }}

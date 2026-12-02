@@ -13,12 +13,18 @@
     <div>
       <span class="soort-badge">{{ klus.get_soort_display }}</span>
       {% if not klus.actief %}<span class="soort-badge afgerond-badge">Afgerond</span>{% endif %}
+      {% if user.is_eigenaar and klus.gefactureerd %}<span class="soort-badge gefactureerd-badge">Gefactureerd</span>{% endif %}
     </div>
     {% if klus.startdatum %}
       <p class="regel"><span class="lbl">Gestart</span>{{ klus.startdatum|date:"j F Y" }}</p>
     {% endif %}
     {% if klus.opdrachtgever %}
       <p class="regel"><span class="lbl">Opdrachtgever</span>{{ klus.opdrachtgever }}</p>
+    {% endif %}
+    {% comment %} De afspraak met de klant is van de eigenaar, net als de
+       uren van collega's: een medewerker ziet hem niet. {% endcomment %}
+    {% if user.is_eigenaar and klus.afrekening %}
+      <p class="regel"><span class="lbl">Afspraak</span>{{ klus.get_afrekening_display }}{% if klus.factuurperiode %} · {{ klus.get_factuurperiode_display|lower }}{% endif %}{% if klus.begrote_uren %} · {{ klus.begrote_uren }} uur begroot{% if klus.soort == "onderhoud" %} per jaar{% endif %}{% endif %}</p>
     {% endif %}
     {% if klus.email %}
       <p class="regel"><span class="lbl">E-mail</span><a href="mailto:{{ klus.email }}">{{ klus.email }}</a></p>

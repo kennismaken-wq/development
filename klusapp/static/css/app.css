@@ -3310,3 +3310,53 @@ a.keuzepil{ text-decoration:none; }
 .betrokken-persoon{ position:relative; }
 .betrokken-persoon::after{ content:''; position:absolute; inset:-8px -4px; }
 .betrokken-meer{ display:inline-flex; align-items:center; min-height:28px; font-size:12.5px; font-weight:600; color:rgba(255,255,255,0.6); }
+
+/* ══════════ CIJFERS (fase 2, statistieken voor de eigenaar) ══════════
+   templates/uren/cijfers.html. Staven en balken zijn gewone blokken: geen
+   bibliotheek, en op een telefoon net zo snel als de rest. De drie soorten
+   werk hebben overal dezelfde kleur. */
+.cf-aanleg{ background:var(--accent); }
+.cf-onderhoud{ background:#5B8FA8; }
+.cf-van_ee{ background:#E0B25F; }
+.cf-jaar{ display:flex; gap:.5rem; justify-content:center; margin-bottom:1.2rem; }
+.cf-kern{ display:grid; grid-template-columns:repeat(4, 1fr); gap:.6rem; margin:0 0 .4rem; }
+.cf-kern div{
+  padding:.7rem .5rem; border-radius:14px; text-align:center;
+  background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+}
+.cf-kern dt{ font-size:11.5px; color:rgba(255,255,255,0.6); }
+.cf-kern dd{ margin:.15rem 0 0; font-size:22px; font-weight:700; color:var(--hi); font-variant-numeric:tabular-nums; }
+@media (max-width:480px){ .cf-kern{ grid-template-columns:repeat(2, 1fr); } }
+.cf-maanden{ display:grid; grid-template-columns:repeat(12, 1fr); gap:4px; height:200px; align-items:end; }
+.cf-maand{ display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; min-width:0; }
+.cf-getal{ font-size:10.5px; color:rgba(255,255,255,0.7); font-variant-numeric:tabular-nums; margin-bottom:3px; white-space:nowrap; }
+.cf-staaf{
+  display:flex; flex-direction:column-reverse; width:100%; max-width:38px; min-height:2px;
+  border-radius:6px 6px 2px 2px; overflow:hidden; background:rgba(255,255,255,0.08);
+  /* de ruimte voor getal en maandnaam gaat van de 200px af */
+  max-height:calc(100% - 38px);
+}
+.cf-deel{ flex-basis:0; min-height:1px; }
+.cf-naam{ font-size:11px; color:rgba(255,255,255,0.6); margin-top:5px; }
+@media (max-width:480px){ .cf-getal{ font-size:9px; } .cf-maanden{ gap:2px; } }
+.cf-legenda{ list-style:none; display:flex; flex-wrap:wrap; gap:.4rem 1.1rem; padding:0; margin:.9rem 0 0; font-size:13px; }
+.cf-legenda li{ display:flex; align-items:center; gap:.4rem; }
+.cf-stip{ width:10px; height:10px; border-radius:3px; flex:none; }
+.cf-stil{ color:rgba(255,255,255,0.55); font-weight:400; }
+.cf-lijst{ list-style:none; padding:0; margin:0; display:grid; gap:.75rem; }
+.cf-rijkop{ display:flex; justify-content:space-between; align-items:baseline; gap:.8rem; font-size:14px; color:inherit; text-decoration:none; }
+.cf-rijkop .naam{ font-weight:600; min-width:0; overflow-wrap:anywhere; }
+.cf-waarde{ flex:none; font-variant-numeric:tabular-nums; color:var(--hi); font-weight:600; }
+.cf-balk{ display:block; height:8px; margin-top:.35rem; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden; }
+.cf-balk span{ display:block; height:100%; border-radius:999px; background:var(--accent); }
+.cf-balk span.cf-onderhoud{ background:#5B8FA8; }
+.cf-balk span.cf-van_ee{ background:#E0B25F; }
+.cf-onder{ display:block; margin-top:.3rem; font-size:12px; color:rgba(255,255,255,0.6); }
+.cf-over .cf-balk span{ background:var(--rood); }
+.cf-over .cf-onder{ color:#F6C7B6; }
+
+/* ══════════ KLUSSENLIJST: FACTUURFILTERS VAN DE EIGENAAR ══════════ */
+.klus-extra-filters{ flex-wrap:wrap; align-items:center; gap:.6rem 1rem; margin-top:-.7rem; }
+.klus-sinds{ white-space:nowrap; display:inline-flex; align-items:center; gap:.5rem; margin:0; font-size:13px; color:rgba(255,255,255,0.7); }
+.klus-sinds input[type="date"]{ width:auto; min-height:40px; margin:0; padding:.35rem .6rem; font-size:14px; }
+.soort-badge.gefactureerd-badge{ background:rgba(91,143,168,0.28); border-color:rgba(91,143,168,0.6); color:#CFE3EC; }

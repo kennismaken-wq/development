@@ -37,8 +37,39 @@ class Klus(models.Model):
         # als aanleg: elke klus een eigen uitvoeradres en een startdatum.
         VAN_EE = "van_ee", "Van Ee"
 
+    class Afrekening(models.TextChoices):
+        OP_UREN = "op_uren", "Op uren"
+        VASTE_PRIJS = "vaste_prijs", "Vaste prijs"
+
+    class Factuurperiode(models.TextChoices):
+        MAAND = "maand", "Per maand"
+        KWARTAAL = "kwartaal", "Per kwartaal"
+        JAAR = "jaar", "Per jaar"
+        OPLEVERING = "oplevering", "Bij oplevering"
+
+    # Wat Maarten antwoordde (05-11-2026): aanleg hoofdzakelijk op offerte,
+    # onderhoud meestal op uren, Van Ee per opdracht. Een nieuwe klus krijgt
+    # dit vanzelf (save); de uitzondering zet je op het klusformulier om.
+    STANDAARD_AFSPRAAK = {
+        Soort.AANLEG: (Afrekening.VASTE_PRIJS, Factuurperiode.OPLEVERING),
+        Soort.ONDERHOUD: (Afrekening.OP_UREN, Factuurperiode.MAAND),
+        Soort.VAN_EE: (Afrekening.OP_UREN, Factuurperiode.OPLEVERING),
+    }
+
     naam = models.CharField(max_length=120)
     soort = models.CharField(max_length=20, choices=Soort.choices, default=Soort.AANLEG)
+    # De afspraak met de klant, per klus en niet per klant (fase 2): wie eerst
+    # laat aanleggen en daarna onderhoud neemt, heeft twee afspraken. Alleen
+    # de eigenaar ziet dit; het is een geheugensteun, de app factureert niet.
+    afrekening = models.CharField(max_length=20, choices=Afrekening.choices, blank=True)
+    factuurperiode = models.CharField(max_length=20, choices=Factuurperiode.choices, blank=True)
+    # Hoeveel uur er voor deze klus staat: bij aanleg en Van Ee voor de hele
+    # klus, bij onderhoud per jaar. Leeg = niets afgesproken. Het scherm
+    # Cijfers zet de gewerkte uren ernaast (uren/cijfers.py).
+    begrote_uren = models.PositiveIntegerField(null=True, blank=True)
+    # Los van actief/afgerond: een klus loopt of is klaar, en daarnaast is hij
+    # wel of niet gefactureerd (Thijmen, 02-12-2026). Standaard niet.
+    gefactureerd = models.BooleanField(default=False)
     opdrachtgever = models.CharField(max_length=120, blank=True)
     # Contact van de klant (verzoek Maarten, 29-10-2026). Niet verplicht: lang
     # niet elke klant mailt, en bestaande klussen hebben er geen.
@@ -85,6 +116,10 @@ class Klus(models.Model):
         # overschrijft elke opslag van een allang afgeronde klus zijn eigen
         # afgerond_op-datum, en kan er ook geen bestaande datum worden
         # meegegeven (handmatige correctie, testdata).
+        standaard = self.STANDAARD_AFSPRAAK.get(self.soort)
+        if standaard:
+            self.afrekening = self.afrekening or standaard[0]
+            self.factuurperiode = self.factuurperiode or standaard[1]
         if self.actief:
             self.afgerond_op = None
         elif self._actief_bij_laden or (self._state.adding and self.afgerond_op is None):

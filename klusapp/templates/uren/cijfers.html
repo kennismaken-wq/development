@@ -1,0 +1,83 @@
+{% extends "basis.html" %}
+{% block titel %}Cijfers {{ jaar }}{% endblock %}
+{% block kop %}Cijfers{% endblock %}
+{% block inhoud %}
+  {% comment %} Statistieken voor de eigenaar (fase 2). De sommen staan in
+     uren/cijfers.py; hier alleen tekenen. Grafieken zijn gewone HTML en CSS
+     in de huisstijl: snel op een telefoon, geen bibliotheek. {% endcomment %}
+  <div class="cf-jaar">
+    {% if vorig_jaar %}<a class="pil" href="?jaar={{ vorig_jaar }}" aria-label="Naar {{ vorig_jaar }}">‹ {{ vorig_jaar }}</a>{% endif %}
+    <span class="pil actief" aria-current="true">{{ jaar }}</span>
+    {% if volgend_jaar %}<a class="pil" href="?jaar={{ volgend_jaar }}" aria-label="Naar {{ volgend_jaar }}">{{ volgend_jaar }} ›</a>{% endif %}
+  </div>
+
+  {% if leeg %}
+    <p class="leeg">In {{ jaar }} zijn geen uren geschreven.</p>
+  {% else %}
+    <dl class="cf-kern">
+      <div><dt>Uren</dt><dd>{{ totaal_uren }}</dd></div>
+      <div><dt>Mandagen</dt><dd>{{ mandagen }}</dd></div>
+      <div><dt>Mensen</dt><dd>{{ aantal_mensen }}</dd></div>
+      <div><dt>Klussen</dt><dd>{{ aantal_klussen }}</dd></div>
+    </dl>
+
+    <h2 class="sectiekop">Uren per maand</h2>
+    <div class="cf-maanden" role="img" aria-label="Uren per maand in {{ jaar }}, per soort werk">
+      {% for maand in maanden %}
+        <div class="cf-maand">
+          <span class="cf-getal">{{ maand.uren }}</span>
+          <span class="cf-staaf" style="height:{{ maand.hoogte }}%">
+            {% for deel in maand.delen %}<span class="cf-deel cf-{{ deel.soort }}" style="flex-grow:{{ deel.aandeel }}"></span>{% endfor %}
+          </span>
+          <span class="cf-naam">{{ maand.naam }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <ul class="cf-legenda">
+      {% for soort in soorten %}
+        <li><span class="cf-stip cf-{{ soort.soort }}"></span>{{ soort.label }} <strong>{{ soort.uren }} u</strong> <span class="cf-stil">{{ soort.procent }}%</span></li>
+      {% endfor %}
+    </ul>
+
+    <h2 class="sectiekop">Per medewerker</h2>
+    <ul class="cf-lijst">
+      {% for rij in mensen %}
+        <li class="cf-rij">
+          <span class="cf-rijkop"><span class="naam">{{ rij.medewerker.naam }}</span><span class="cf-waarde">{{ rij.uren }} u <span class="cf-stil">· {{ rij.dagen }} dag{{ rij.dagen|pluralize:"en" }}</span></span></span>
+          <span class="cf-balk"><span style="width:{{ rij.breedte }}%"></span></span>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <h2 class="sectiekop">Klussen met de meeste uren</h2>
+    <ul class="cf-lijst">
+      {% for rij in klussen %}
+        <li class="cf-rij">
+          <a class="cf-rijkop" href="{{ rij.klus.get_absolute_url }}?terug={{ request.get_full_path|urlencode }}">
+            <span class="naam">{{ rij.klus.naam }} <span class="cf-stil">· {{ rij.klus.get_soort_display }}</span></span>
+            <span class="cf-waarde">{{ rij.uren }} u <span class="cf-stil">· {{ rij.mandagen }} mandagen</span></span>
+          </a>
+          <span class="cf-balk"><span class="cf-{{ rij.klus.soort }}" style="width:{{ rij.breedte }}%"></span></span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <h2 class="sectiekop">Uren tegenover de begroting</h2>
+  {% if begroting %}
+    <ul class="cf-lijst">
+      {% for rij in begroting %}
+        <li class="cf-rij{% if rij.over %} cf-over{% endif %}">
+          <a class="cf-rijkop" href="{{ rij.klus.get_absolute_url }}?terug={{ request.get_full_path|urlencode }}">
+            <span class="naam">{{ rij.klus.naam }} <span class="cf-stil">· {{ rij.klus.get_afrekening_display|lower }}</span></span>
+            <span class="cf-waarde">{{ rij.gewerkt }} van {{ rij.begroot }} u{% if rij.per_jaar %} <span class="cf-stil">dit jaar</span>{% endif %}</span>
+          </a>
+          <span class="cf-balk"><span style="width:{{ rij.breedte }}%"></span></span>
+          <span class="cf-onder">{% if rij.over %}{{ rij.verschil }} uur over de begroting ({{ rij.procent }}%){% else %}nog {{ rij.verschil }} uur over ({{ rij.procent }}% gebruikt){% endif %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="leeg">Nog geen klus met begrote uren. Vul ze in op het klusformulier, dan staat hier wat er van over is.</p>
+  {% endif %}
+{% endblock %}
