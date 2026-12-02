@@ -49,6 +49,8 @@ TEGELS = [
 # Schermen die niet in de navigatiebalk passen maar wel bereikbaar moeten
 # blijven — getoond als knoppenlijst op het profielscherm (templates/profiel.html).
 PROFIEL_TEGELS = [
+    # Het klantbestand (fase 2): contactgegevens per klant, met zijn klussen.
+    {"titel": "Klanten", "icoon": "klanten", "url_naam": "klanten", "rollen": ["eigenaar"]},
     # Statistieken (fase 2): het jaar in cijfers, alleen voor de eigenaar.
     {"titel": "Cijfers", "icoon": "cijfers", "url_naam": "cijfers", "rollen": ["eigenaar"]},
     {"titel": "Urenexport", "icoon": "export", "url_naam": "urenexport", "rollen": ["eigenaar"]},

@@ -1,0 +1,34 @@
+{% extends "basis.html" %}
+{% block titel %}Klanten{% endblock %}
+{% block kop %}Klanten{% endblock %}
+{% block inhoud %}
+  {% comment %} Het klantbestand (fase 2), alleen voor de eigenaar. Een klant
+     ontstaat vanzelf zodra er een klus met die opdrachtgever is; hier vul je
+     aan hoe je hem bereikt. {% endcomment %}
+  <form method="get" class="foto-zoekbalk">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.6" y2="16.6"/></svg>
+    <input type="search" name="q" value="{{ zoek }}" placeholder="Zoek op naam, contactpersoon of plaats…">
+  </form>
+  <p class="klus-nieuw-boven"><a class="knop" href="{% url 'klant_nieuw' %}">Nieuwe klant</a></p>
+
+  {% if klanten %}
+    <ul class="klussenlijst">
+      {% for klant in klanten %}
+        <li>
+          <a href="{{ klant.get_absolute_url }}" class="klusregel">
+            <span class="klusregel-tekst">
+              <span class="naam">{{ klant.naam }}</span>
+              <span class="adres">
+                {% if klant.contactpersoon %}{{ klant.contactpersoon }}{% endif %}{% if klant.contactpersoon and klant.plaats %} · {% endif %}{% if klant.plaats %}{{ klant.plaats }}{% endif %}
+                {% if not klant.contactpersoon and not klant.plaats %}{% if klant.email %}{{ klant.email }}{% elif klant.telefoon %}{{ klant.telefoon }}{% else %}Nog geen contactgegevens{% endif %}{% endif %}
+              </span>
+            </span>
+            <span class="soort-badge{% if not klant.aantal_lopend %} stil{% endif %}">{{ klant.aantal_klussen }} klus{{ klant.aantal_klussen|pluralize:"sen" }}{% if klant.aantal_lopend and klant.aantal_lopend != klant.aantal_klussen %} · {{ klant.aantal_lopend }} lopend{% endif %}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="leeg">{% if zoek %}Niets gevonden voor "{{ zoek }}".{% else %}Nog geen klanten. Ze komen er vanzelf bij zodra je een klus aanmaakt.{% endif %}</p>
+  {% endif %}
+{% endblock %}

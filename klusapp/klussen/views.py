@@ -766,10 +766,11 @@ def klus_nieuw(request):
     # ?soort= uit de knop op het klussenoverzicht: de klus staat dan al op het
     # filter waar je vandaan kwam.
     soort = request.GET.get("soort")
-    formulier = KlusForm(
-        request.POST or None,
-        initial={"soort": soort} if soort in Klus.Soort.values else None,
-    )
+    begin = {"soort": soort} if soort in Klus.Soort.values else {}
+    # ?opdrachtgever= uit "Nieuwe klus voor deze klant" op de klantkaart.
+    if request.GET.get("opdrachtgever", "").strip():
+        begin["opdrachtgever"] = request.GET["opdrachtgever"].strip()[:120]
+    formulier = KlusForm(request.POST or None, initial=begin or None)
     # Eén formulier op de pagina, twee Django-formulieren erachter: bestanden
     # kiezen is optioneel (zie NieuweKlusBijlagenForm), dus die mogen de klus
     # zelf nooit blokkeren.

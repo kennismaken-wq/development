@@ -40,6 +40,11 @@ PICTOGRAMMEN = {
         '<line x1="19" y1="20" x2="19" y2="14"/>'
         '<line x1="3" y1="20" x2="21" y2="20"/>'
     ),
+    "klanten": (
+        '<rect x="4" y="3" width="16" height="18" rx="2"/>'
+        '<circle cx="12" cy="10" r="2.5"/>'
+        '<path d="M8 17c.6-2 2.1-3 4-3s3.4 1 4 3"/>'
+    ),
     "cijfers": (
         '<path d="M4 19V5"/>'
         '<path d="M4 19h16"/>'

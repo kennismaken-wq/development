@@ -19,7 +19,7 @@
       <p class="regel"><span class="lbl">Gestart</span>{{ klus.startdatum|date:"j F Y" }}</p>
     {% endif %}
     {% if klus.opdrachtgever %}
-      <p class="regel"><span class="lbl">Opdrachtgever</span>{{ klus.opdrachtgever }}</p>
+      <p class="regel"><span class="lbl">Opdrachtgever</span>{% if user.is_eigenaar and klus.klant_id %}<a href="{% url 'klant_detail' klus.klant_id %}">{{ klus.opdrachtgever }}</a>{% else %}{{ klus.opdrachtgever }}{% endif %}</p>
     {% endif %}
     {% comment %} De afspraak met de klant is van de eigenaar, net als de
        uren van collega's: een medewerker ziet hem niet. {% endcomment %}

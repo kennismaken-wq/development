@@ -1,0 +1,56 @@
+{% extends "basis.html" %}
+{% block titel %}{{ klant.naam }}{% endblock %}
+{% block terug %}
+  <a class="terug-pijl" href="{% url 'klanten' %}" aria-label="Terug naar klanten">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+  </a>
+{% endblock %}
+{% block kop %}{{ klant.naam }}{% endblock %}
+{% block inhoud %}
+  <div class="klusinfo">
+    {% if klant.contactpersoon %}<p class="regel"><span class="lbl">Contact</span>{{ klant.contactpersoon }}</p>{% endif %}
+    {% if klant.telefoon %}<p class="regel"><span class="lbl">Telefoon</span><a href="tel:{{ klant.telefoon|cut:" " }}">{{ klant.telefoon }}</a></p>{% endif %}
+    {% if klant.email %}<p class="regel"><span class="lbl">E-mail</span><a href="mailto:{{ klant.email }}">{{ klant.email }}</a></p>{% endif %}
+    {% if klant.adres or klant.postcode or klant.plaats %}
+      <p class="regel"><span class="lbl">Factuur</span>{{ klant.adres }}{% if klant.adres and klant.postcode or klant.adres and klant.plaats %}, {% endif %}{{ klant.postcode }} {{ klant.plaats }}</p>
+    {% endif %}
+    {% if klant.notitie %}<p class="regel"><span class="lbl">Notitie</span>{{ klant.notitie|linebreaksbr }}</p>{% endif %}
+    {% if not klant.contactpersoon and not klant.telefoon and not klant.email and not klant.adres and not klant.plaats and not klant.notitie %}
+      <p class="leeg">Nog geen contactgegevens ingevuld.</p>
+    {% endif %}
+  </div>
+  <p style="margin-top:1rem"><a class="knop" href="{% url 'klant_bewerken' klant.pk %}">Gegevens bewerken</a></p>
+
+  <div class="sectiekop-rij">
+    <h2 class="sectiekop">Klussen</h2>
+    {% if klussen %}<span class="totaal-chip"><span class="n">{{ totaal_uren }}</span><span class="l">uur</span></span>{% endif %}
+  </div>
+  {% if klussen %}
+    <ul class="klussenlijst">
+      {% for klus in klussen %}
+        <li>
+          <a href="{{ klus.get_absolute_url }}?terug={{ request.get_full_path|urlencode }}" class="klusregel{% if not klus.actief %} afgerond{% endif %}">
+            <span class="klusregel-tekst">
+              <span>
+                <span class="soort-badge">{{ klus.get_soort_display }}</span>
+                {% if not klus.actief %}<span class="soort-badge afgerond-badge">Afgerond</span>{% endif %}
+                {% if klus.gefactureerd %}<span class="soort-badge gefactureerd-badge">Gefactureerd</span>{% endif %}
+              </span>
+              <span class="naam">{{ klus.naam }}</span>
+              <span class="adres">{% if klus.adres or klus.plaats %}{{ klus.adres }}{% if klus.adres and klus.plaats %}, {% endif %}{{ klus.plaats }} · {% endif %}{{ klus.get_afrekening_display }}{% if klus.factuurperiode %}, {{ klus.get_factuurperiode_display|lower }}{% endif %}</span>
+            </span>
+            <span class="totaal-chip-klein"><span class="n">{{ klus.uren }}</span><span class="l">uur</span></span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="leeg">Nog geen klussen voor deze klant.</p>
+    <form method="post" action="{% url 'klant_verwijderen' klant.pk %}" style="margin-top:1rem"
+          onsubmit="return confirm('{{ klant.naam|escapejs }} verwijderen?');">
+      {% csrf_token %}
+      <button type="submit" class="knop-stil">Klant verwijderen</button>
+    </form>
+  {% endif %}
+  <p style="margin-top:1rem"><a class="knop-stil" href="{% url 'klus_nieuw' %}?opdrachtgever={{ klant.naam|urlencode }}">Nieuwe klus voor deze klant</a></p>
+{% endblock %}

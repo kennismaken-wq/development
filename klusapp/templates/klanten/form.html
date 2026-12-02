@@ -1,0 +1,20 @@
+{% extends "basis.html" %}
+{% block titel %}{% if nieuw %}Nieuwe klant{% else %}{{ klant.naam }} bewerken{% endif %}{% endblock %}
+{% block terug %}
+  <a class="terug-pijl" href="{% if nieuw %}{% url 'klanten' %}{% else %}{{ klant.get_absolute_url }}{% endif %}" aria-label="Terug">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+  </a>
+{% endblock %}
+{% block kop %}{% if nieuw %}Nieuwe klant{% else %}Klant bewerken{% endif %}{% endblock %}
+{% block inhoud %}
+  <form method="post">
+    {% csrf_token %}
+    {% for fout in formulier.non_field_errors %}<p class="fout">{{ fout }}</p>{% endfor %}
+    {% for veld in formulier %}
+      <label for="{{ veld.id_for_label }}">{{ veld.label }}</label>
+      {{ veld }}
+      {% for fout in veld.errors %}<p class="fout">{{ fout }}</p>{% endfor %}
+    {% endfor %}
+    <p style="margin-top:1.2rem"><button type="submit" class="knop">Opslaan</button></p>
+  </form>
+{% endblock %}

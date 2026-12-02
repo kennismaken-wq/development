@@ -71,6 +71,12 @@ class Klus(models.Model):
     # wel of niet gefactureerd (Thijmen, 02-12-2026). Standaard niet.
     gefactureerd = models.BooleanField(default=False)
     opdrachtgever = models.CharField(max_length=120, blank=True)
+    # De klant uit het klantbestand (fase 2). Volgt uit de naam hierboven en
+    # wordt in save() gezet: dezelfde naam is dezelfde klant. Zie
+    # klanten/models.py.
+    klant = models.ForeignKey(
+        "klanten.Klant", null=True, blank=True, editable=False, on_delete=models.SET_NULL, related_name="klussen"
+    )
     # Contact van de klant (verzoek Maarten, 29-10-2026). Niet verplicht: lang
     # niet elke klant mailt, en bestaande klussen hebben er geen.
     email = models.EmailField("e-mail", blank=True)
@@ -116,6 +122,14 @@ class Klus(models.Model):
         # overschrijft elke opslag van een allang afgeronde klus zijn eigen
         # afgerond_op-datum, en kan er ook geen bestaande datum worden
         # meegegeven (handmatige correctie, testdata).
+        # De klant volgt de naam van de opdrachtgever; bestaat hij nog niet,
+        # dan komt hij er nu bij. Het mailadres dat op de klus is ingevuld
+        # gaat mee naar een klant die er nog geen heeft.
+        from klanten.models import Klant
+
+        self.klant = Klant.voor_naam(self.opdrachtgever)
+        if self.klant and self.email and not self.klant.email:
+            Klant.objects.filter(pk=self.klant.pk, email="").update(email=self.email)
         standaard = self.STANDAARD_AFSPRAAK.get(self.soort)
         if standaard:
             self.afrekening = self.afrekening or standaard[0]

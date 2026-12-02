@@ -74,6 +74,9 @@ def _onderdelen_met_cijfers(gebruiker, vandaag, maandag, zondag, uren):
         info["aanwezigheid"] = f"{aanwezig} van {ingeroosterd} aanwezig"
         info["urenexport"] = f"{vandaag:%B}".lower()
         info["cijfers"] = f"het jaar {vandaag.year}"
+        from klanten.models import Klant
+
+        info["klanten"] = f"{Klant.objects.count()} klanten"
         info["planbord"] = f"{gewerkt_deze_week} aan het werk"
 
     onderdelen = zichtbare_tegels(gebruiker) + zichtbare_profieltegels(gebruiker)
