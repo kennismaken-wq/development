@@ -51,7 +51,7 @@ def _klussen_van(persoon):
     tabblad Uren in het klusdossier (uren/totalen.py)."""
     verzameld = {}
     for blok in Uurblok.objects.filter(medewerker=persoon).select_related("klus").only(
-        "datum", "begintijd", "eindtijd", "klus"
+        "datum", "begintijd", "eindtijd", "pauze_minuten", "klus"
     ):
         rij = verzameld.setdefault(blok.klus_id, {"klus": blok.klus, "minuten": 0, "dagen": set()})
         rij["minuten"] += blok.duur_minuten

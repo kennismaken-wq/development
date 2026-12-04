@@ -28,7 +28,9 @@ class ExtraWerkTest(TestCase):
         )
         blad = export.werkboek_bouwen([blok], "Uren").active
         koppen = [cel.value for cel in blad[1]]
-        self.assertEqual(koppen[-1], "Extra werk")
+        # Na Extra werk komt alleen nog de pauze (dec. 2026); de kolommen
+        # ervoor blijven waar de administratie ze kent.
+        self.assertEqual(koppen[-2:], ["Extra werk", "Pauze (min)"])
         self.assertEqual(blad[2][koppen.index("Extra werk")].value, "Regenpijp vervangen, 40 euro benzine")
         self.assertEqual(blad[2][koppen.index("Toelichting")].value, "Bestraten")
 

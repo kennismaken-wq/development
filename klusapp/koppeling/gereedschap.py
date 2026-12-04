@@ -288,7 +288,7 @@ def klus_dossier(argumenten):
 def opdrachtgevers(argumenten):
     zoekterm = str(argumenten.get("zoekterm") or "").casefold()
     minuten_per_klus = defaultdict(int)
-    for b in Uurblok.objects.only("klus_id", "datum", "begintijd", "eindtijd"):
+    for b in Uurblok.objects.only("klus_id", "datum", "begintijd", "eindtijd", "pauze_minuten"):
         minuten_per_klus[b.klus_id] += b.duur_minuten
 
     groepen = {}

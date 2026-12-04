@@ -32,6 +32,11 @@
     {% if not is_huidige_periode %}
       <a class="vandaag-chip" href="?weergave={{ weergave }}">Vandaag</a>
     {% endif %}
+    {% if weergave == "dag" and dagen.0.heeft_uren %}
+      {% comment %} Een pauze erbij zetten, bijvoorbeeld als je ze allebei had
+         weggehaald of er een derde hield. {% endcomment %}
+      <button type="button" class="vandaag-chip pauze-erbij" data-pauze-nieuw data-dag="{{ dag|date:'Y-m-d' }}">+ Pauze</button>
+    {% endif %}
   </div>
 
   {% if weergave == "maand" %}
@@ -73,6 +78,21 @@
                    03-10-2026). Werkzaamheden staan bij een tik op het blok. {% endcomment %}
                 <span class="onder">{{ getekend.blok.klus.naam }}</span>
               </a>
+            {% endfor %}
+            {% comment %} Pauzes (uren/pauzes.py): een gestreept vak over de
+               blokken heen. Tikken opent het pauzevenster hieronder; slepen
+               verschuift hem (static/js/pauzeslepen.js). Een pauze waar geen
+               uurblok onder ligt, telt nergens en staat er lichter. {% endcomment %}
+            {% for p in dag_kolom.pauzes %}
+              <button type="button" draggable="false" class="pauze{% if not p.telt %} telt-niet{% endif %}"
+                      data-pauze="{{ p.pauze.pk }}" data-dag="{{ p.pauze.datum|date:'Y-m-d' }}"
+                      data-van="{{ p.pauze.begintijd|time:'H:i' }}" data-tot="{{ p.pauze.eindtijd|time:'H:i' }}"
+                      data-url="{% url 'pauze_bewerken' p.pauze.pk %}" data-weg-url="{% url 'pauze_verwijderen' p.pauze.pk %}"
+                      style="top:{{ p.top }}px; height:{{ p.hoogte }}px"
+                      title="Pauze {{ p.pauze.begintijd|time:'H:i' }}–{{ p.pauze.eindtijd|time:'H:i' }}{% if not p.telt %} · valt niet in je uren{% endif %}"
+                      aria-label="Pauze {{ p.pauze.begintijd|time:'H:i' }} tot {{ p.pauze.eindtijd|time:'H:i' }}, tik om te wijzigen">
+                <span>Pauze {{ p.pauze.begintijd|time:"H:i" }}–{{ p.pauze.eindtijd|time:"H:i" }}</span>
+              </button>
             {% endfor %}
           </div>
         {% endfor %}
@@ -135,7 +155,41 @@
       })();
     </script>
 
+    {% comment %} Eén venster voor elke pauze: pauzeslepen.js zet bij een tik
+       de tijden en het adres erin. Gewone post, geen fetch: na opslaan laadt
+       de agenda opnieuw met de nieuwe aftrek. {% endcomment %}
+    <dialog id="pauze-venster" class="uren-invoegen">
+      <form class="uurblokformulier glas" method="post" action="{% url 'pauze_nieuw' %}" data-nieuw-url="{% url 'pauze_nieuw' %}" novalidate>
+        <div class="sheet-hendel" aria-hidden="true"></div>
+        <div class="sheet-kop">
+          <button type="button" class="dialog-sluiten" onclick="window.closeSheet(this.closest('dialog'))" aria-label="Sluiten">×</button>
+          <div class="sheet-kop-rechts">
+            <button type="submit" class="dialog-sluiten verwijder-icoonknop" data-pauze-weg formaction="" formnovalidate
+                    aria-label="Pauze weghalen" title="Pauze weghalen" onclick="return confirm('Deze pauze weghalen?');">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+            </button>
+            <button type="submit" class="knop knop-klein">Opslaan</button>
+          </div>
+        </div>
+        <h3 class="pauze-titel">Pauze</h3>
+        <p class="pauze-uitleg">Wat in je uren valt, gaat eraf. Hield je pauze op een ander moment, zet hem dan hier goed.</p>
+        {% csrf_token %}
+        <input type="hidden" name="weergave" value="{{ weergave }}">
+        {{ pauzeformulier.datum }}
+        <label for="{{ pauzeformulier.begintijd.id_for_label }}">{{ pauzeformulier.begintijd.label }}</label>
+        {{ pauzeformulier.begintijd }}
+        <label for="{{ pauzeformulier.eindtijd.id_for_label }}">{{ pauzeformulier.eindtijd.label }}</label>
+        {{ pauzeformulier.eindtijd }}
+      </form>
+    </dialog>
+    <script>
+      document.getElementById("pauze-venster").addEventListener("click", function (e) {
+        if (e.target === this) window.closeSheet(this);
+      });
+    </script>
+
     <script src="{% static 'js/bottomsheet.js' %}"></script>
+    <script src="{% static 'js/pauzeslepen.js' %}"></script>
     <script src="{% static 'js/kalender.js' %}"
             data-nieuw-url="{% url 'uurblok_nieuw' %}"></script>
   {% endif %}

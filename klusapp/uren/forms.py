@@ -8,7 +8,7 @@ from django.utils import timezone
 from klussen.forms import AlleenFotosForm, KlusSelect
 from klussen.models import Klus
 
-from .models import Inzet, Uurblok
+from .models import Inzet, Pauze, Uurblok
 
 # Grenzen voor een uurblok (B6, afgesproken met Floris 03-10-2026).
 MAX_DAGEN_TERUG = 365
@@ -215,3 +215,59 @@ class UurblokFotosForm(AlleenFotosForm):
         self.fields["bestanden"].widget.attrs.update(
             {"data-knoptekst": "Foto toevoegen", "data-knopicoon": "foto"}
         )
+
+
+# Een pauze langer dan dit is geen pauze meer maar een gat in de dag: dan
+# schrijf je twee uurblokken. Vangt ook een tikfout op (10:00 tot 18:00).
+MAX_PAUZE_MINUTEN = 120
+
+
+class PauzeForm(forms.ModelForm):
+    """Een pauze verschuiven, inkorten of erbij zetten (uren/pauzes.py).
+
+    Met een voorvoegsel: het pauzevenster staat op dezelfde pagina als het
+    urenformulier, en kalender.js zoekt dat op id_begintijd."""
+
+    prefix = "pauze"
+
+    class Meta:
+        model = Pauze
+        fields = ["datum", "begintijd", "eindtijd"]
+        widgets = {
+            "datum": forms.HiddenInput(),
+            "begintijd": KwartierSelect(choices=_tijdkeuzes()),
+            "eindtijd": KwartierSelect(choices=_tijdkeuzes()),
+        }
+        labels = {"begintijd": "Van", "eindtijd": "Tot"}
+        error_messages = {
+            "begintijd": {"required": "Vul een begintijd in."},
+            "eindtijd": {"required": "Vul een eindtijd in."},
+        }
+
+    def __init__(self, *args, medewerker=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.medewerker = medewerker or (self.instance.medewerker if self.instance.pk else None)
+        bestaand = [getattr(self.instance, veld, None) for veld in ("begintijd", "eindtijd")]
+        for veld in ("begintijd", "eindtijd"):
+            self.fields[veld].widget.choices = _tijdkeuzes(ook=bestaand)
+
+    def clean(self):
+        gegevens = super().clean()
+        datum = gegevens.get("datum")
+        begin, eind = gegevens.get("begintijd"), gegevens.get("eindtijd")
+        if begin and eind and eind <= begin:
+            self.add_error("eindtijd", "De eindtijd moet na de begintijd liggen.")
+        elif begin and eind and _minuten(eind) - _minuten(begin) > MAX_PAUZE_MINUTEN:
+            self.add_error("eindtijd", "Een pauze mag hooguit twee uur zijn. Klopt de eindtijd?")
+        elif datum and begin and eind and self.medewerker:
+            botsing = (
+                Pauze.objects.filter(medewerker=self.medewerker, datum=datum, begintijd__lt=eind, eindtijd__gt=begin)
+                .exclude(pk=self.instance.pk)
+                .first()
+            )
+            if botsing:
+                self.add_error(
+                    "begintijd",
+                    f"Je hebt dan al pauze ({botsing.begintijd:%H:%M}–{botsing.eindtijd:%H:%M}).",
+                )
+        return gegevens

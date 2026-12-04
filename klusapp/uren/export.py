@@ -22,8 +22,14 @@ from openpyxl.styles import Font
 # "Extra werk" als laatste kolom en niet in de toelichting: dat is wat er
 # doorbelast moet worden bovenop de offerte, en de administratie moet het in
 # één oogopslag kunnen vinden (gesprek Maarten, 01-10-2026).
-KOPPEN = ["Medewerker", "Datum", "Klus", "Opdrachtgever", "Adres", "Van", "Tot", "Uren", "Toelichting", "Extra werk"]
-KOLOMBREEDTES = [22, 12, 26, 22, 32, 8, 8, 8, 45, 45]
+# "Pauze" achteraan en niet naast Uren: zo blijven de kolommen waar de
+# administratie al mee werkt op hun plek. Uren is al zonder de pauze; Van en
+# Tot zijn de echte tijden, dus de pauze verklaart het verschil (dec. 2026).
+KOPPEN = [
+    "Medewerker", "Datum", "Klus", "Opdrachtgever", "Adres", "Van", "Tot", "Uren", "Toelichting", "Extra werk",
+    "Pauze (min)",
+]
+KOLOMBREEDTES = [22, 12, 26, 22, 32, 8, 8, 8, 45, 45, 11]
 LEGE_REGEL = [""] * len(KOPPEN)
 
 
@@ -42,7 +48,7 @@ def _vet(blad, rijnummer):
 
 
 def _subtotaal_schrijven(blad, naam, minuten, rijnummer):
-    blad.append(schoon([f"Totaal {naam}", "", "", "", "", "", "", round(minuten / 60, 2), "", ""]))
+    blad.append(schoon([f"Totaal {naam}", "", "", "", "", "", "", round(minuten / 60, 2), "", "", ""]))
     _vet(blad, rijnummer)
 
 
@@ -88,7 +94,7 @@ def werkboek_bouwen(uurblokken, bladtitel):
 
     blad.append(KOPPEN)
     _vet(blad, 1)
-    for kolom, breedte in zip("ABCDEFGHIJ", KOLOMBREEDTES):
+    for kolom, breedte in zip("ABCDEFGHIJK", KOLOMBREEDTES):
         blad.column_dimensions[kolom].width = breedte
 
     uurblokken = list(uurblokken)
@@ -128,6 +134,7 @@ def werkboek_bouwen(uurblokken, bladtitel):
                     round(blok.duur_minuten / 60, 2),
                     blok.toelichting,
                     blok.extra_werk,
+                    blok.pauze_minuten or "",
                 ]
             )
         )
@@ -142,7 +149,7 @@ def werkboek_bouwen(uurblokken, bladtitel):
         return boek
 
     _subtotaal_schrijven(blad, namen[huidige_medewerker], subtotaal_minuten, rijnummer + 1)
-    blad.append(["Totaal alle medewerkers", "", "", "", "", "", "", round(totaal_minuten / 60, 2), "", ""])
+    blad.append(["Totaal alle medewerkers", "", "", "", "", "", "", round(totaal_minuten / 60, 2), "", "", ""])
     _vet(blad, rijnummer + 2)
     return boek
 

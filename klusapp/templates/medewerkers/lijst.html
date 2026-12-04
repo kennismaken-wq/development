@@ -7,7 +7,7 @@
   {% if in_dienst %}
     <ul class="mwlijst">
       {% for mw in in_dienst %}
-        <li>
+        <li class="mw-item">
           <a href="{% url 'medewerker_bewerken' mw.pk %}" class="mwregel">
             {% include "_medewerkerbol.html" with persoon=mw klasse="mw-bol" %}
             <span class="mwregel-tekst">
@@ -16,6 +16,34 @@
             </span>
             <span class="soort-badge{% if not mw.is_eigenaar %} stil{% endif %}">{{ mw.get_rol_display }}</span>
           </a>
+          {% comment %} Dagen op een klus ingepland tegenover dagen met uren
+             (uren/bezetting.urendekking). Buiten de link: het pijltje klapt de
+             dagen zonder uren open, en mag niet het profiel openen. {% endcomment %}
+          {% with d=mw.dekking %}
+            {% if d.sinds %}
+              <details class="mw-dekking{% if not d.missend %} compleet{% endif %}">
+                <summary{% if not d.missend %} tabindex="-1"{% endif %}>
+                  <span class="mw-tal"><strong>{{ d.ingepland }}</strong> {{ d.ingepland|pluralize:"dag,dagen" }} ingepland</span>
+                  <span class="mw-tal"><strong>{{ d.gelogd }}</strong> {{ d.gelogd|pluralize:"dag,dagen" }} gelogd</span>
+                  {% if d.missend %}
+                    <span class="mw-mist">{{ d.missend|length }} zonder uren
+                      <svg class="mw-pijl" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </span>
+                  {% else %}
+                    <span class="mw-ok">alles ingevuld</span>
+                  {% endif %}
+                </summary>
+                {% if d.missend %}
+                  <ul class="mw-missend">
+                    {% for datum, klussen in d.missend %}
+                      <li><span class="wanneer">{{ datum|date:"D j b Y" }}</span><span class="waar">{{ klussen|join:", " }}</span></li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+                <p class="mw-sinds">Sinds {{ d.sinds|date:"j F Y" }}, tot en met gisteren. Ingepland = op de werkplanning op een klus.</p>
+              </details>
+            {% endif %}
+          {% endwith %}
         </li>
       {% endfor %}
     </ul>

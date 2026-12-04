@@ -341,11 +341,17 @@ def _te_beheren(gebruiker):
 @alleen_eigenaar
 def medewerker_lijst(request):
     mensen = _te_beheren(request.user)
+    in_dienst = list(mensen.filter(uit_dienst_sinds__isnull=True))
+    # Per persoon: dagen ingepland, dagen gelogd, en welke ingeplande dagen
+    # nog uren missen (uitklapbaar). De som staat in uren/bezetting.py.
+    dekking = bezetting.urendekking(in_dienst, timezone.localdate())
+    for mw in in_dienst:
+        mw.dekking = dekking[mw.pk]
     return render(
         request,
         "medewerkers/lijst.html",
         {
-            "in_dienst": mensen.filter(uit_dienst_sinds__isnull=True),
+            "in_dienst": in_dienst,
             "uit_dienst": mensen.filter(uit_dienst_sinds__isnull=False),
         },
     )

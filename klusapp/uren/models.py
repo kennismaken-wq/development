@@ -33,6 +33,12 @@ class Uurblok(models.Model):
     # te vissen. Gewoon tekst, geen bedrag — de prijs zet de administratie
     # erbij (gesprek Maarten, 01-10-2026).
     extra_werk = models.TextField(blank=True)
+    # Hoeveel minuten pauze er binnen dit blok valt. Afgeleid van de pauzes
+    # van die dag (Pauze hieronder) en hier bewaard, zodat elke som — export,
+    # weekoverzicht, Cijfers, ook in SQL — de gewerkte tijd kent zonder per
+    # blok de pauzes erbij te halen. Wordt bijgewerkt door pauzes.herbereken;
+    # zelf nooit invullen.
+    pauze_minuten = models.PositiveSmallIntegerField(default=0, editable=False)
     aangemaakt_op = models.DateTimeField(auto_now_add=True)
     gewijzigd_op = models.DateTimeField(auto_now=True)
 
@@ -65,15 +71,105 @@ class Uurblok(models.Model):
         if self.begintijd and self.eindtijd and self.eindtijd <= self.begintijd:
             raise ValidationError({"eindtijd": "De eindtijd moet na de begintijd liggen."})
 
+    def save(self, *args, **kwargs):
+        """Na elke wijziging de pauzes van die dag opnieuw verdelen: een blok
+        dat verschuift kan een pauze erbij krijgen of kwijtraken. Ook de dag
+        waar het blok vandaan kwam, als de datum veranderde."""
+        from . import pauzes
+
+        oud = None
+        if self.pk:
+            oud = Uurblok.objects.filter(pk=self.pk).values_list("medewerker_id", "datum").first()
+        super().save(*args, **kwargs)
+        pauzes.herbereken(self.medewerker_id, self.datum)
+        if oud and oud != (self.medewerker_id, self.datum):
+            pauzes.herbereken(*oud)
+        self.pauze_minuten = Uurblok.objects.filter(pk=self.pk).values_list("pauze_minuten", flat=True).first() or 0
+
+    def delete(self, *args, **kwargs):
+        from . import pauzes
+
+        medewerker_id, datum = self.medewerker_id, self.datum
+        uitkomst = super().delete(*args, **kwargs)
+        pauzes.na_verwijderen(medewerker_id, datum)
+        return uitkomst
+
     @property
-    def duur_minuten(self):
+    def bruto_minuten(self):
+        """Van begintijd tot eindtijd, met de pauze er nog in."""
         begin = datetime.combine(self.datum, self.begintijd or time())
         eind = datetime.combine(self.datum, self.eindtijd or time())
         return int((eind - begin).total_seconds() // 60)
 
     @property
+    def duur_minuten(self):
+        """De gewerkte tijd: van begin tot eind, min de pauze die erin valt."""
+        return max(self.bruto_minuten - (self.pauze_minuten or 0), 0)
+
+    @property
     def duur_uren(self):
         return self.duur_minuten / 60
+
+
+class Pauze(models.Model):
+    """Een pauze van één medewerker op één dag, als tijdvak in de agenda.
+
+    Bij het eerste uurblok van een dag komen er vanzelf twee: 10:00–10:30 en
+    13:00–13:30 (wijzigingenlijst De Groene M, dec. 2026). Die kun je
+    verschuiven of weghalen. De tijd die een pauze met een uurblok deelt,
+    gaat van dat blok af (Uurblok.pauze_minuten). Valt hij over twee blokken,
+    dan gaat van elk het stuk af dat erin valt. Een pauze waar geen uurblok
+    onder ligt, telt nergens."""
+
+    medewerker = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="pauzes",
+    )
+    datum = models.DateField()
+    begintijd = models.TimeField()
+    eindtijd = models.TimeField()
+    gewijzigd_op = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "pauze"
+        verbose_name_plural = "pauzes"
+        ordering = ["datum", "begintijd"]
+        indexes = [models.Index(fields=["medewerker", "datum"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(eindtijd__gt=models.F("begintijd")),
+                name="pauze_eindtijd_na_begintijd",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.medewerker} · {self.datum:%d-%m-%Y} · pauze {self.begintijd:%H:%M}–{self.eindtijd:%H:%M}"
+
+    def save(self, *args, **kwargs):
+        """Een verschoven pauze verandert de aftrek op de uurblokken eronder,
+        ook op de dag waar hij vandaan kwam."""
+        from . import pauzes
+
+        oud = None
+        if self.pk:
+            oud = Pauze.objects.filter(pk=self.pk).values_list("medewerker_id", "datum").first()
+        super().save(*args, **kwargs)
+        pauzes.herbereken(self.medewerker_id, self.datum)
+        if oud and oud != (self.medewerker_id, self.datum):
+            pauzes.herbereken(*oud)
+
+    def delete(self, *args, **kwargs):
+        from . import pauzes
+
+        medewerker_id, datum = self.medewerker_id, self.datum
+        uitkomst = super().delete(*args, **kwargs)
+        pauzes.herbereken(medewerker_id, datum)
+        return uitkomst
+
+    @property
+    def duur_minuten(self):
+        return (self.eindtijd.hour * 60 + self.eindtijd.minute) - (self.begintijd.hour * 60 + self.begintijd.minute)
 
 
 class Aanwezigheid(models.Model):

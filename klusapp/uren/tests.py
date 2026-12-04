@@ -91,7 +91,10 @@ class UrenSchrijvenTest(TestCase):
         self.assertEqual(antwoord.status_code, 302)
         blok = Uurblok.objects.get()
         self.assertEqual(blok.medewerker, self.sam)
-        self.assertEqual(blok.duur_minuten, 510)
+        self.assertEqual(blok.bruto_minuten, 510)
+        # Het eerste blok van de dag krijgt de twee standaardpauzes; die
+        # vallen er allebei in (uren/pauzes.py).
+        self.assertEqual(blok.duur_minuten, 450)
 
     def test_omgekeerde_tijden_worden_geweigerd(self):
         antwoord = self.client.post(

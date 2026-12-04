@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.utils.html import escape
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
+from django.views.decorators.http import require_POST
 
 from klussen import afbeeldingen, volgorde, voorbeeld
 from klussen.forms import BijlageForm, KlusFotoForm
@@ -22,10 +23,10 @@ from klussen.views import batch_van_upload, bewaar_bijlage, zonder_lege_bestande
 from medewerkers.models import Medewerker
 from medewerkers.rechten import alleen_eigenaar
 
-from . import bezetting, export, kalender, periode, totalen
+from . import bezetting, export, kalender, pauzes, periode, totalen
 from . import cijfers as cijfersommen
-from .forms import UurblokForm, UurblokFotosForm
-from .models import Aanwezigheid, Dagnotitie, Inzet, Klusdag, Uurblok
+from .forms import PauzeForm, UurblokForm, UurblokFotosForm
+from .models import Aanwezigheid, Dagnotitie, Inzet, Klusdag, Pauze, Uurblok
 
 
 def _tijd_uit(waarde):
@@ -75,8 +76,9 @@ def _terug_elders(request):
 
 
 def _opgeslagen(request, blok):
+    pauze = f" · {blok.pauze_minuten} min pauze eraf" if blok.pauze_minuten else ""
     messages.success(
-        request, f"Uren opgeslagen · {blok.begintijd:%H:%M}–{blok.eindtijd:%H:%M} · {blok.klus.naam}"
+        request, f"Uren opgeslagen · {blok.begintijd:%H:%M}–{blok.eindtijd:%H:%M} · {blok.klus.naam}{pauze}"
     )
 
 
@@ -90,7 +92,7 @@ def _gekozen_weergave(request):
     return weergave if weergave in WEERGAVEN else "dag"
 
 
-def _dag_info(datum, blokken, vandaag):
+def _dag_info(datum, blokken, vandaag, alle_pauzes=()):
     """Één dag omgezet naar wat het raster direct kan tekenen. Gebruikt door
     zowel de dag- als de weekweergave — alleen het aantal dagen verschilt."""
     van_die_dag = [blok for blok in blokken if blok.datum == datum]
@@ -98,6 +100,7 @@ def _dag_info(datum, blokken, vandaag):
         "datum": datum,
         "is_vandaag": datum == vandaag,
         "getekend": kalender.plaats_blokken(van_die_dag),
+        "pauzes": pauzes.tekenen([p for p in alle_pauzes if p.datum == datum], van_die_dag),
         "totaal": kalender.als_uren(sum(blok.duur_minuten for blok in van_die_dag)),
         "heeft_uren": bool(van_die_dag),
     }
@@ -130,8 +133,9 @@ def mijn_uren(request):
         .select_related("klus")
         .order_by("begintijd")
     )
+    alle_pauzes = list(Pauze.objects.filter(medewerker=request.user, datum__range=(periode_begin, periode_eind)))
     dagen = [
-        _dag_info(periode_begin + timedelta(days=n), blokken, vandaag)
+        _dag_info(periode_begin + timedelta(days=n), blokken, vandaag, alle_pauzes)
         for n in range((periode_eind - periode_begin).days + 1)
     ]
 
@@ -156,6 +160,7 @@ def mijn_uren(request):
         "dagen": dagen,
         "formulier": formulier,
         "bijlagenformulier": bijlagenformulier,
+        "pauzeformulier": PauzeForm(initial={"datum": dag}, medewerker=request.user),
         # Met ?dag= erbij, zodat een mislukte post (validatiefout) via
         # periode.gekozen_dag() op dezelfde dag terechtkomt als waar je 'm
         # opende — zie uurblok_nieuw().
@@ -259,6 +264,12 @@ def uurblok_nieuw(request):
                 blok = formulier.save(commit=False)
                 blok.medewerker = request.user
                 blok.save()
+                # Het eerste blok van de dag: de twee standaardpauzes erbij
+                # (uren/pauzes.py). Daarna opnieuw lezen, want de aftrek staat
+                # op het blok.
+                pauze_erbij = pauzes.standaard_bij_eerste_blok(request.user.pk, blok.datum)
+                if pauze_erbij:
+                    blok.refresh_from_db()
         if geldig:
             _melding_bij_afwezig(request, blok)
 
@@ -421,6 +432,61 @@ def uurblok_verwijderen(request, pk):
     if request.method == "POST":
         blok.delete()
     return _terug_naar_dag(dag, request)
+
+
+def _terug_naar_pauzedag(request, datum):
+    adres = f"{reverse('mijn_uren')}?dag={datum.isoformat()}"
+    weergave = request.POST.get("weergave")
+    if weergave in WEERGAVEN:
+        adres += f"&weergave={weergave}"
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return HttpResponse(status=204, headers={"X-Naar": adres})
+    return redirect(adres)
+
+
+def _pauze_opslaan(request, formulier):
+    """Gedeeld door een nieuwe pauze en een bestaande verschuiven. Het
+    venster op Mijn uren post gewoon; het slepen in de agenda
+    (static/js/pauzeslepen.js) post met fetch en krijgt bij een fout de
+    tekst terug in plaats van een melding op de volgende pagina."""
+    terugvaldag = formulier.instance.datum or periode.gekozen_dag(request)
+    with transaction.atomic():
+        request.user.vergrendel()
+        geldig = formulier.is_valid()
+        if geldig:
+            pauze = formulier.save(commit=False)
+            pauze.medewerker = request.user
+            pauze.save()
+    if geldig:
+        return _terug_naar_pauzedag(request, pauze.datum)
+    fout = next(iter(f for fouten in formulier.errors.values() for f in fouten), "Deze pauze klopt niet.")
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return HttpResponse(fout, status=400, content_type="text/plain; charset=utf-8")
+    messages.error(request, fout)
+    return _terug_naar_pauzedag(request, formulier.cleaned_data.get("datum") or terugvaldag)
+
+
+@login_required
+@require_POST
+def pauze_nieuw(request):
+    return _pauze_opslaan(request, PauzeForm(request.POST, medewerker=request.user))
+
+
+@login_required
+@require_POST
+def pauze_bewerken(request, pk):
+    # Alleen je eigen pauzes; die van een ander bestaan voor jou niet.
+    pauze = get_object_or_404(Pauze, pk=pk, medewerker=request.user)
+    return _pauze_opslaan(request, PauzeForm(request.POST, instance=pauze))
+
+
+@login_required
+@require_POST
+def pauze_verwijderen(request, pk):
+    pauze = get_object_or_404(Pauze, pk=pk, medewerker=request.user)
+    datum = pauze.datum
+    pauze.delete()
+    return _terug_naar_pauzedag(request, datum)
 
 
 @alleen_eigenaar

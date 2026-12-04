@@ -23,8 +23,9 @@ SOORTEN = [Klus.Soort.AANLEG, Klus.Soort.ONDERHOUD, Klus.Soort.VAN_EE]
 MAANDEN = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"]
 
 
-def _minuten(begin, eind):
-    return (eind.hour * 60 + eind.minute) - (begin.hour * 60 + begin.minute)
+def _minuten(begin, eind, pauze=0):
+    """Gewerkte minuten van een blok: begin tot eind, min de pauze erin."""
+    return (eind.hour * 60 + eind.minute) - (begin.hour * 60 + begin.minute) - pauze
 
 
 def als_mandagen(minuten):
@@ -45,22 +46,22 @@ def jaren_met_uren(vandaag):
 def jaaroverzicht(jaar, is_dit_jaar=True):
     """Alles wat het scherm toont voor één kalenderjaar."""
     blokken = Uurblok.objects.filter(datum__year=jaar, medewerker__verborgen=False).values_list(
-        "medewerker_id", "klus_id", "datum", "begintijd", "eindtijd"
+        "medewerker_id", "klus_id", "datum", "begintijd", "eindtijd", "pauze_minuten"
     )
     per_maand = [dict.fromkeys(SOORTEN, 0) for _ in range(12)]
     per_mens, per_klus = {}, {}
-    for medewerker_id, klus_id, datum, begin, eind in blokken:
-        minuten = _minuten(begin, eind)
+    for medewerker_id, klus_id, datum, begin, eind, pauze in blokken:
+        minuten = _minuten(begin, eind, pauze)
         mens = per_mens.setdefault(medewerker_id, {"minuten": 0, "dagen": set()})
         mens["minuten"] += minuten
         mens["dagen"].add(datum)
         per_klus[klus_id] = per_klus.get(klus_id, 0) + minuten
 
     klussen = Klus.objects.in_bulk(per_klus)
-    for medewerker_id, klus_id, datum, begin, eind in blokken:
+    for medewerker_id, klus_id, datum, begin, eind, pauze in blokken:
         soort = klussen[klus_id].soort
         if soort in per_maand[datum.month - 1]:
-            per_maand[datum.month - 1][soort] += _minuten(begin, eind)
+            per_maand[datum.month - 1][soort] += _minuten(begin, eind, pauze)
 
     totaal = sum(per_klus.values())
     drukste_maand = max((sum(m.values()) for m in per_maand), default=0)
@@ -145,10 +146,10 @@ def begroting(jaar, minuten_dit_jaar, is_dit_jaar=True):
     kandidaten = Klus.objects.filter(begrote_uren__gt=0)
     projecten = [k.pk for k in kandidaten if k.soort != Klus.Soort.ONDERHOUD]
     alle_jaren = {}
-    for klus_id, begin, eind in Uurblok.objects.filter(
+    for klus_id, begin, eind, pauze in Uurblok.objects.filter(
         klus_id__in=projecten, medewerker__verborgen=False, datum__lte=date(jaar, 12, 31)
-    ).values_list("klus_id", "begintijd", "eindtijd"):
-        alle_jaren[klus_id] = alle_jaren.get(klus_id, 0) + _minuten(begin, eind)
+    ).values_list("klus_id", "begintijd", "eindtijd", "pauze_minuten"):
+        alle_jaren[klus_id] = alle_jaren.get(klus_id, 0) + _minuten(begin, eind, pauze)
 
     for klus in kandidaten:
         dit_jaar = minuten_dit_jaar.get(klus.pk, 0)

@@ -21,6 +21,7 @@ recept om het mee te herstellen. Dit document is dat recept.
 | Media | `klusapp/media/` |
 | Back-up | `klusapp-backup.timer` → `/usr/local/bin/klusapp-backup.sh`, elke nacht 03:20 naar `/srv/backups/klusapp` |
 | Uren off-site | `klusapp-urenbackup.timer` → `manage.py mail_urenbackup`, maandag 06:00, uren + aanwezigheid als Excel naar het adres op Mijn profiel van de eigenaar |
+| Urenherinnering | `klusapp-urenherinnering-avond.timer` (18:30) en `-ochtend.timer` (07:30) → `manage.py herinner_uren`, pushmelding aan wie op een klus stond en geen uren schreef |
 
 De naam `develop-tool` is historisch: die service draaide eerst de Flask-huisstijl-
 tool. Hij draait nu de klusapp.
@@ -329,6 +330,56 @@ WantedBy=timers.target
 Handmatig testen of bekijken: `systemctl start klusapp-urenbackup.service` en
 `journalctl -u klusapp-urenbackup.service -n 20`. Een mislukte verzending laat
 de service falen (rood in `systemctl --failed`), niet stil slagen.
+
+## Urenherinnering: pushmelding om 18:30 en 07:30
+
+Wie op de werkplanning op een klus stond en die dag geen uren schreef, krijgt
+om 18:30 een pushmelding, en de volgende ochtend om 07:30 nog een als het dan
+nog niet gebeurd is (`uren/herinnering.py`). Alleen op toestellen waar
+meldingen aanstaan, en alleen als `KLUSAPP_PUSHMELDINGEN` aan staat (op
+develop vanzelf, op degroenem via de `.env`).
+
+```ini
+# /etc/systemd/system/klusapp-urenherinnering-avond.service
+[Unit]
+Description=Pushmelding: uren van vandaag nog niet ingevuld
+[Service]
+Type=oneshot
+User=develop
+WorkingDirectory=/srv/handigerai/develop-tool/klusapp
+ExecStart=/srv/handigerai/develop-tool/.venv/bin/python manage.py herinner_uren
+
+# /etc/systemd/system/klusapp-urenherinnering-avond.timer
+[Timer]
+OnCalendar=*-*-* 18:30 Europe/Amsterdam
+[Install]
+WantedBy=timers.target
+
+# /etc/systemd/system/klusapp-urenherinnering-ochtend.service
+[Unit]
+Description=Pushmelding: uren van gisteren nog niet ingevuld
+[Service]
+Type=oneshot
+User=develop
+WorkingDirectory=/srv/handigerai/develop-tool/klusapp
+ExecStart=/srv/handigerai/develop-tool/.venv/bin/python manage.py herinner_uren --gisteren
+
+# /etc/systemd/system/klusapp-urenherinnering-ochtend.timer
+[Timer]
+OnCalendar=*-*-* 07:30 Europe/Amsterdam
+[Install]
+WantedBy=timers.target
+```
+
+Bewust zonder `Persistent=true`: een gemiste melding van gisteravond moet niet
+na een herstart alsnog midden in de nacht komen.
+
+Aanzetten: `systemctl daemon-reload && systemctl enable --now
+klusapp-urenherinnering-avond.timer klusapp-urenherinnering-ochtend.timer`.
+Kijken: `journalctl -u klusapp-urenherinnering-avond.service -n 20`. Voor
+degroenem dezelfde vier bestanden met `/srv/handigerai/degroenem` in plaats
+van `/srv/handigerai/develop-tool` en `degroenem-` voor de namen: de app leest
+zijn eigen `klusapp/.env`, dus de map bepaalt welke database hij gebruikt.
 
 ## Bestanden van verwijderde bijlagen opruimen (eenmalig)
 

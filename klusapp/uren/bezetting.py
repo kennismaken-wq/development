@@ -232,3 +232,62 @@ def ingepland_zonder_uren(van, tot, vandaag):
     ingepland = set(Inzet.objects.filter(datum__range=(van, tot)).values_list("medewerker_id", "datum"))
     geschreven = set(Uurblok.objects.filter(datum__range=(van, tot)).values_list("medewerker_id", "datum"))
     return ingepland - geschreven
+
+
+def urendekking(medewerkers, vandaag):
+    """Per medewerker: hoeveel dagen hij op een klus ingepland stond, op
+    hoeveel dagen hij uren schreef, en welke ingeplande dagen nog geen uren
+    hebben. Voor de lijst Medewerkers (Thijmen, 04-12-2026).
+
+    Geeft {medewerker_id: {"sinds", "ingepland", "gelogd", "missend"}}, met
+    `missend` als [(datum, [klusnamen])], de nieuwste eerst.
+
+    Tot en met gisteren: uren schrijf je 's avonds, dus vandaag is nog niet
+    gemist (zelfde regel als ingepland_zonder_uren). Vanaf de eerste dag dat
+    er in de app uren geschreven zijn, of later als iemand pas daarna in
+    dienst kwam: de planning van daarvoor stond in Maartens Excel, en die
+    dagen konden nooit uren in de app hebben. Een vrije feestdag telt niet,
+    net als in de werkplanning (rooster): daar staat niemand op een klus.
+    Uren op een dag zonder planning tellen wel als gelogd, maar maken geen
+    ingeplande dag goed die mist."""
+    tot = vandaag - timedelta(days=1)
+    eerste = (
+        Uurblok.objects.filter(medewerker__verborgen=False).order_by("datum").values_list("datum", flat=True).first()
+    )
+    uitkomst = {}
+    if eerste is None or tot < eerste:
+        for m in medewerkers:
+            uitkomst[m.pk] = {"sinds": None, "ingepland": 0, "gelogd": 0, "missend": []}
+        return uitkomst
+
+    vrij = feestdagen_tussen(eerste, tot)
+    ingepland = {}
+    for medewerker_id, datum, naam in (
+        Inzet.objects.filter(datum__range=(eerste, tot), medewerker__in=medewerkers)
+        .order_by("datum", "aangemaakt_op")
+        .values_list("medewerker_id", "datum", "klus__naam")
+    ):
+        if datum not in vrij:
+            ingepland.setdefault(medewerker_id, {}).setdefault(datum, []).append(naam)
+    gelogd = {}
+    for medewerker_id, datum in (
+        Uurblok.objects.filter(datum__range=(eerste, tot), medewerker__in=medewerkers)
+        .values_list("medewerker_id", "datum")
+        .distinct()
+    ):
+        gelogd.setdefault(medewerker_id, set()).add(datum)
+
+    for m in medewerkers:
+        sinds = max(eerste, m.in_dienst_sinds) if m.in_dienst_sinds else eerste
+        eind = min(tot, m.uit_dienst_sinds - timedelta(days=1)) if m.uit_dienst_sinds else tot
+        dagen = {d: k for d, k in ingepland.get(m.pk, {}).items() if sinds <= d <= eind}
+        geschreven = {d for d in gelogd.get(m.pk, set()) if sinds <= d <= eind}
+        uitkomst[m.pk] = {
+            "sinds": sinds,
+            "ingepland": len(dagen),
+            "gelogd": len(geschreven),
+            "missend": sorted(
+                ((d, k) for d, k in dagen.items() if d not in geschreven), key=lambda paar: paar[0], reverse=True
+            ),
+        }
+    return uitkomst

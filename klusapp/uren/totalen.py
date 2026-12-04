@@ -8,7 +8,7 @@ lokaal op de een en op de server op de ander. Om zes medewerkers met een paar
 honderd blokken per klus is het verschil niet te meten.
 """
 
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.db.models.functions import ExtractHour, ExtractMinute
 
 from .kalender import als_uren, maandraster
@@ -17,8 +17,11 @@ from .models import Uurblok
 # Minuten van een uurblok als SQL, voor de paar plekken waar het om álle
 # blokken van iemand gaat. Uur en minuut los uit de tijd halen werkt op SQLite
 # en Postgres hetzelfde, anders dan tijden van elkaar aftrekken (zie boven).
-DUUR_IN_MINUTEN = (ExtractHour("eindtijd") * 60 + ExtractMinute("eindtijd")) - (
-    ExtractHour("begintijd") * 60 + ExtractMinute("begintijd")
+# Min de pauze die in het blok valt (Uurblok.pauze_minuten, uren/pauzes.py).
+DUUR_IN_MINUTEN = (
+    (ExtractHour("eindtijd") * 60 + ExtractMinute("eindtijd"))
+    - (ExtractHour("begintijd") * 60 + ExtractMinute("begintijd"))
+    - F("pauze_minuten")
 )
 
 
@@ -77,7 +80,7 @@ def totaal_en_week(medewerker, week_begin, week_eind):
     week_minuten = sum(
         blok.duur_minuten
         for blok in Uurblok.objects.filter(medewerker=medewerker, datum__range=(week_begin, week_eind)).only(
-            "datum", "begintijd", "eindtijd"
+            "datum", "begintijd", "eindtijd", "pauze_minuten"
         )
     )
     return {"totaal": als_uren(totaal_minuten), "week": als_uren(week_minuten)}
@@ -96,7 +99,7 @@ def maand_per_dag(medewerker, eerste_van_maand):
     weken = maandraster(eerste_van_maand.year, eerste_van_maand.month)
     blokken = Uurblok.objects.filter(
         medewerker=medewerker, datum__range=(weken[0][0], weken[-1][-1])
-    ).only("datum", "begintijd", "eindtijd")
+    ).only("datum", "begintijd", "eindtijd", "pauze_minuten")
 
     minuten_per_dag = {}
     for blok in blokken:
