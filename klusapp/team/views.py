@@ -25,18 +25,28 @@ from uren.totalen import DUUR_IN_MINUTEN
 
 @login_required
 def team(request):
-    """Huidige collega's bovenaan, oud-collega's eronder."""
+    """Een fotowand in drie groepen (Maarten, 09-12-2026): het vaste team
+    bovenaan, daaronder de instappers (oproep-, seizoens- en nulurenkrachten)
+    en onderaan de Legends, iedereen die er gewerkt heeft. Tik op een foto en
+    je komt op het informatiescherm met de foto's van die persoon.
+
+    Een instapper herkennen we aan een lege lijst vaste werkdagen: zo staat
+    een oproepkracht ook al in het model (Medewerker.vaste_werkdagen), en zo
+    zet de eigenaar hem bij Medewerkers. Geen apart vinkje dat uit de pas kan
+    lopen met de werkplanning."""
     # Uit dienst zetten maakt een account ook inactief (medewerker_dienst);
-    # die mensen horen hier juist wel, als oud-collega.
+    # die mensen horen hier juist wel, als Legend.
     mensen = list(Medewerker.objects.select_related("beste_score"))
+    in_dienst = [m for m in mensen if m.is_active and not m.uit_dienst_sinds]
     return render(
         request,
         "team/lijst.html",
         {
-            "in_dienst": [m for m in mensen if m.is_active and not m.uit_dienst_sinds],
+            "vast": [m for m in in_dienst if m.vaste_werkdagen],
+            "instappers": [m for m in in_dienst if not m.vaste_werkdagen],
             # Ook een account dat op inactief staat zonder datum (kan via
-            # /beheer/): anders stond hij in geen van beide lijsten.
-            "oud": sorted(
+            # /beheer/): anders stond hij in geen van de lijsten.
+            "legends": sorted(
                 (m for m in mensen if m.uit_dienst_sinds or not m.is_active),
                 key=lambda m: m.uit_dienst_sinds or date.min,
                 reverse=True,

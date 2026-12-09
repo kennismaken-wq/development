@@ -859,6 +859,36 @@ def klus_nieuw(request):
 
 
 @alleen_eigenaar
+@require_POST
+def klus_verwijderen(request, pk):
+    """De knop onderaan Klus bewerken (Maarten, 09-12-2026): een klus die per
+    ongeluk of dubbel is aangemaakt helemaal weghalen, met zijn foto's,
+    documenten, notities en werkplanning.
+
+    Niet als er uren op geschreven zijn. Die uren zijn gewerkt en horen in het
+    urenoverzicht voor de boekhouder; ze stilletjes mee laten gaan zou het
+    loon van een medewerker veranderen (Uurblok.klus is daarom PROTECT). Zo'n
+    klus zet je op afgerond; dan verdwijnt hij ook uit de lijst."""
+    klus = get_object_or_404(Klus, pk=pk)
+    if klus.uurblokken.exists():
+        messages.error(
+            request,
+            "Op deze klus zijn uren geschreven, dus hij kan niet weg. "
+            "Zet hem op afgerond: dan staat hij niet meer tussen de lopende klussen.",
+        )
+        return redirect(reverse("klus_bewerken", args=[klus.pk]))
+    naam = klus.naam
+    with transaction.atomic():
+        # Via de bijlagen zelf, zodat post_delete ook de bestanden van de
+        # schijf haalt (dat doet de CASCADE van Klus ook, maar zo staat het er).
+        for bijlage in klus.bijlagen.all():
+            bijlage.delete()
+        klus.delete()
+    messages.success(request, f"{naam} is verwijderd.")
+    return redirect("klussen")
+
+
+@alleen_eigenaar
 def klus_bewerken(request, pk):
     klus = get_object_or_404(Klus, pk=pk)
     # Terug naar de klus, en die weet dan nog waar je vóór de klus was.
@@ -888,6 +918,7 @@ def klus_bewerken(request, pk):
             "nieuw": False,
             "terugpijl": terug_naar_klus,
             "geplande_dagen": klus.klusdagen.count(),
+            "heeft_uren": klus.uurblokken.exists(),
             # Zonder deze klus zelf: anders waarschuwt het formulier bij het
             # bewerken dat er op dit adres al een klus staat — namelijk deze.
             "opdrachtgevers": opdrachtgevers.bekende_opdrachtgevers(uitgezonderd=klus),

@@ -296,6 +296,14 @@ fase 1 goed en gaf per app akkoord voor fase 2. Wat er uit het gesprek veranderd
 8. **Per document kiezen wie het mag zien** (`Bijlage.zichtbaar_voor`,
    VRAGEN-MAARTEN 10). Geldt ook voor de download en het voorbeeldplaatje.
 
+Wensen van Maarten, 09-12-2026:
+
+1. **Klus verwijderen**, onderaan Klus bewerken (alleen eigenaar). Gaat met foto's,
+   documenten, notities en werkplanning. Niet als er uren op staan: dan afronden.
+2. **Ons team als fotowand**: eerst de foto's, tik voor het informatiescherm.
+   Drie groepen: vast team, **Instappers** (geen vaste werkdagen: oproep, tijdelijk,
+   nul uren) en **Legends** (uit dienst, in zwart-wit).
+
 Nog niet gedaan, want dat hoort bij de overstap en niet bij de bouw: testdata
 opruimen, verhuizen naar het domein van De Groene M, en "Bekijk als medewerker"
 weghalen (zie `../CLAUDE.md`). Maarten wil per 1 januari 2027 volledig over.

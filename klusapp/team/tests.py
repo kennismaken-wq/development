@@ -42,9 +42,24 @@ class OnsTeamTests(TestCase):
         self.client.force_login(self.lot)
         html = self.client.get(reverse("team")).content.decode()
         self.assertIn("Sam", html)
-        self.assertIn("Oud-collega", html)
+        self.assertIn("Legends", html)
         self.assertIn("Piet", html)
         self.assertNotIn("Beheer", html)
+
+    def test_vast_team_instappers_en_legends(self):
+        # Lot heeft geen vaste werkdagen: een oproep- of nulurenkracht.
+        Medewerker.objects.filter(pk=self.lot.pk).update(vaste_werkdagen=[])
+        self.client.force_login(self.sam)
+        antwoord = self.client.get(reverse("team"))
+        self.assertIn(self.sam, antwoord.context["vast"])
+        self.assertIn(self.maarten, antwoord.context["vast"])
+        self.assertEqual(antwoord.context["instappers"], [self.lot])
+        self.assertEqual(antwoord.context["legends"], [self.oud])
+        self.assertContains(antwoord, "Instappers")
+
+    def test_geen_instappers_geen_kopje(self):
+        self.client.force_login(self.sam)
+        self.assertNotContains(self.client.get(reverse("team")), "Instappers")
 
     def test_inloggen_verplicht(self):
         antwoord = self.client.get(reverse("team_persoon", args=[self.sam.pk]))

@@ -180,6 +180,22 @@
     <p style="margin-top:1.8rem"><button type="submit" class="knop">Opslaan</button></p>
   </form>
 
+  {% if not nieuw %}
+    {% comment %} Los formulier: een form in een form kan niet. Weghalen kan
+       alleen zolang er geen uren op de klus staan (zie klus_verwijderen). {% endcomment %}
+    <div class="klus-verwijderen">
+      {% if heeft_uren %}
+        <p class="uitleg">Verwijderen kan niet: op deze klus zijn uren geschreven. Zet hem op afgerond als hij klaar is.</p>
+      {% else %}
+        <form method="post" action="{% url 'klus_verwijderen' klus.pk %}"
+              onsubmit="return confirm('{{ klus.naam|escapejs }} verwijderen? De foto's, documenten, notities en werkplanning van deze klus gaan ook weg. Dit kan niet ongedaan worden.');">
+          {% csrf_token %}
+          <button type="submit" class="knop-stil verwijder-icoonknop">{% include "uren/_prullenbak.html" %} Klus verwijderen</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+
   {{ opdrachtgevers|json_script:"bekende-opdrachtgevers" }}
   <script src="{% static 'js/klusformulier.js' %}"></script>
   <script src="{% static 'js/adres-zoeken.js' %}"></script>
