@@ -8,7 +8,7 @@
     {% include "_medewerkerbol.html" with persoon=persoon klasse="grote-bol" %}
     <span class="wie">
       <span class="naam">{{ persoon.naam }}{% if is_ik %} (jij){% endif %}</span>
-      <span class="rol">{% if persoon.functie %}{{ persoon.functie }}{% else %}{{ persoon.get_rol_display }}{% endif %}</span>
+      <span class="rol">{% if persoon.functie %}{{ persoon.functie }}{% else %}{{ persoon.get_soort_display }}{% endif %}</span>
     </span>
   </div>
 

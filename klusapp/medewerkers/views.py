@@ -371,6 +371,9 @@ def medewerker_nieuw(request):
                 # er al, de tweede botst op de gebruikersnaam. Geen foutpagina
                 # maar een gewone melding (stresstest 03-10-2026, B16).
                 formulier.add_error("username", "Er bestaat al een gebruiker met deze gebruikersnaam.")
+        if medewerker and not medewerker.is_active:
+            messages.success(request, f"{medewerker.naam} staat bij de Legends op Ons team.")
+            return redirect("medewerkers")
         if medewerker:
             messages.success(
                 request,

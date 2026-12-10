@@ -20,7 +20,7 @@
     {% include "_medewerkerbol.html" with persoon=persoon klasse="grote-bol" %}
     <span class="wie">
       <span class="naam">{{ persoon.naam }}</span>
-      <span class="rol">{{ persoon.get_rol_display }}{% if persoon.functie %} · {{ persoon.functie }}{% endif %}</span>
+      <span class="rol">{{ persoon.get_soort_display }}{% if persoon.functie %} · {{ persoon.functie }}{% endif %}</span>
     </span>
   </div>
 

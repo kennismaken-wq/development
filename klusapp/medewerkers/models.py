@@ -58,6 +58,17 @@ class Medewerker(AbstractUser):
         MEDEWERKER = "medewerker", "Medewerker"
         EIGENAAR = "eigenaar", "Eigenaar"
 
+    # Wat de eigenaar bij "Rol" kiest (Maarten, 10-12-2026). Instapper en
+    # Legend zijn geen eigen rechten: een instapper is een medewerker zonder
+    # vaste werkdagen, een Legend een oud-medewerker (uit dienst, kan niet
+    # inloggen). Zo blijven de rechten bij `rol` en klopt Ons team vanzelf
+    # (team.views.team leidt de groepen op dezelfde manier af).
+    class Soort(models.TextChoices):
+        EIGENAAR = "eigenaar", "Eigenaar"
+        MEDEWERKER = "medewerker", "Medewerker"
+        INSTAPPER = "instapper", "Instapper"
+        LEGEND = "legend", "Legend"
+
     rol = models.CharField(max_length=20, choices=Rol.choices, default=Rol.MEDEWERKER)
     # Wat iemand doet, niet wat hij mag. "Voorman", "hovenier", "leerling" —
     # staat naast zijn naam in het klusdossier. De rol hierboven bepaalt de
@@ -172,6 +183,20 @@ class Medewerker(AbstractUser):
     def rijbewijzen_tekst(self):
         """Voor de persoonskaart: "B, BE, C", of "Geen"."""
         return ", ".join(self.rijbewijzen) or "Geen"
+
+    @property
+    def soort(self):
+        """Eigenaar, medewerker, instapper of Legend; zie Medewerker.Soort."""
+        if self.uit_dienst_sinds or not self.is_active:
+            return self.Soort.LEGEND
+        if self.rol == self.Rol.EIGENAAR:
+            return self.Soort.EIGENAAR
+        if not self.vaste_werkdagen:
+            return self.Soort.INSTAPPER
+        return self.Soort.MEDEWERKER
+
+    def get_soort_display(self):
+        return self.Soort(self.soort).label
 
     @property
     def is_eigenaar(self):

@@ -14,7 +14,7 @@
               <span class="naam">{{ mw.naam }}</span>
               <span class="meta">{{ mw.username }}{% if mw.functie %} · {{ mw.functie }}{% endif %}</span>
             </span>
-            <span class="soort-badge{% if not mw.is_eigenaar %} stil{% endif %}">{{ mw.get_rol_display }}</span>
+            <span class="soort-badge{% if not mw.is_eigenaar %} stil{% endif %}">{{ mw.get_soort_display }}</span>
           </a>
           {% comment %} Dagen op een klus ingepland tegenover dagen met uren
              (uren/bezetting.urendekking). Buiten de link: het pijltje klapt de

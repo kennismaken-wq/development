@@ -113,17 +113,18 @@ class MedewerkerForm(VersieMixin, RijbewijzenMixin, ProfielfotoMixin, forms.Mode
         model = Medewerker
         fields = [
             "profielfoto",
-            "first_name", "last_name", "username", "functie", "rol", "geboortedatum",
+            "first_name", "last_name", "username", "functie", "geboortedatum",
             "telefoon", "email", "adres", "postcode", "woonplaats",
             "noodcontact_naam", "noodcontact_relatie", "noodcontact_telefoon",
             "rijbewijzen",
-            "kleur", "vaste_werkdagen", "in_dienst_sinds",
+            "kleur", "vaste_werkdagen", "in_dienst_sinds", "uit_dienst_sinds",
         ]
         widgets = {
             # format="%Y-%m-%d" is verplicht bij type="date": zonder dat rendert
             # Django een bestaande datum in het Nederlandse formaat en toont de
             # browser een leeg veld.
             "in_dienst_sinds": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "uit_dienst_sinds": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "geboortedatum": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "kleur": forms.TextInput(attrs={"type": "color"}),
             # inputmode/type zorgen dat een telefoon meteen het juiste
@@ -139,7 +140,6 @@ class MedewerkerForm(VersieMixin, RijbewijzenMixin, ProfielfotoMixin, forms.Mode
             "last_name": "Achternaam",
             "username": "Gebruikersnaam",
             "functie": "Functie",
-            "rol": "Rol",
             "telefoon": "Mobiel nummer",
             "email": "E-mailadres",
             "adres": "Straat en huisnummer",
@@ -150,6 +150,7 @@ class MedewerkerForm(VersieMixin, RijbewijzenMixin, ProfielfotoMixin, forms.Mode
             "noodcontact_telefoon": "Telefoon",
             "kleur": "Kleur",
             "in_dienst_sinds": "In dienst sinds",
+            "uit_dienst_sinds": "Uit dienst sinds",
             "geboortedatum": "Geboortedatum",
         }
         # Geen uitleg bij de velden: ze spreken voor zich (ook "Relatie" — het
@@ -165,7 +166,7 @@ class MedewerkerForm(VersieMixin, RijbewijzenMixin, ProfielfotoMixin, forms.Mode
         ("Bij nood bellen", ["noodcontact_naam", "noodcontact_relatie", "noodcontact_telefoon"]),
         ("Rijbewijs", ["rijbewijzen"]),
         # Bepaalt wie de werkplanning op welke dag vanzelf op aanwezig zet.
-        ("In dienst", ["vaste_werkdagen", "in_dienst_sinds"]),
+        ("In dienst", ["vaste_werkdagen", "in_dienst_sinds", "uit_dienst_sinds"]),
     ]
 
     # Velden die de template zelf plaatst en die dus niet in de restgroep
@@ -197,6 +198,10 @@ class MedewerkerForm(VersieMixin, RijbewijzenMixin, ProfielfotoMixin, forms.Mode
         widget=WerkdagenWidget,
     )
 
+    # Geen modelveld: de keuze zet zelf `rol`, de vaste werkdagen en uit
+    # dienst (zie Medewerker.Soort en clean/save hieronder).
+    rol = forms.ChoiceField(label="Rol", choices=Medewerker.Soort.choices)
+
     def clean_username(self):
         """Geen "SAM" naast "sam": inloggen let niet op hoofdletters
         (medewerkers/inloggen.py), dus dat zouden twee accounts met dezelfde
@@ -213,9 +218,46 @@ class MedewerkerForm(VersieMixin, RijbewijzenMixin, ProfielfotoMixin, forms.Mode
     def clean_vaste_werkdagen(self):
         return sorted(set(self.cleaned_data["vaste_werkdagen"]))
 
+    def clean(self):
+        gegevens = super().clean()
+        soort = gegevens.get("rol")
+        if soort == Medewerker.Soort.INSTAPPER:
+            # Een instapper werkt op oproep: hij staat alleen op de dagen die
+            # je in de werkplanning zelf zet.
+            gegevens["vaste_werkdagen"] = []
+        elif soort == Medewerker.Soort.MEDEWERKER and not gegevens.get("vaste_werkdagen"):
+            self.add_error(
+                "vaste_werkdagen",
+                "Vink de vaste werkdagen aan. Geen vaste dagen? Kies dan bij Rol voor Instapper.",
+            )
+        if soort == Medewerker.Soort.LEGEND:
+            if not gegevens.get("uit_dienst_sinds"):
+                gegevens["uit_dienst_sinds"] = timezone.localdate()
+        elif soort:
+            gegevens["uit_dienst_sinds"] = None
+        return gegevens
+
+    def save(self, commit=True):
+        medewerker = super().save(commit=False)
+        soort = self.cleaned_data["rol"]
+        medewerker.rol = (
+            Medewerker.Rol.EIGENAAR if soort == Medewerker.Soort.EIGENAAR else Medewerker.Rol.MEDEWERKER
+        )
+        # Net als "Uit dienst" bij Medewerkers (medewerker_dienst): een Legend
+        # kan niet meer inloggen, terug naar een andere rol wel weer.
+        medewerker.is_active = soort != Medewerker.Soort.LEGEND
+        if commit:
+            medewerker.save()
+            self.save_m2m()
+        return medewerker
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["first_name"].required = True
+        if self.instance.pk:
+            self.initial.setdefault("rol", self.instance.soort)
+        else:
+            self.initial.setdefault("rol", Medewerker.Soort.MEDEWERKER)
 
         beginkleur(self)
 
@@ -232,11 +274,16 @@ class NieuweMedewerkerForm(MedewerkerForm):
         widget=forms.PasswordInput(render_value=True),
         strip=False,
         help_text=WACHTWOORD_EISEN,
+        # Een Legend logt niet in en heeft er geen nodig; voor de rest
+        # controleert clean() dat het er is.
+        required=False,
     )
 
     def clean(self):
         gegevens = super().clean()
         wachtwoord = gegevens.get("wachtwoord")
+        if not wachtwoord and gegevens.get("rol") != Medewerker.Soort.LEGEND:
+            self.add_error("wachtwoord", "Kies een tijdelijk wachtwoord om mee in te loggen.")
         if wachtwoord:
             # Met de gegevens van de nieuwe medewerker erbij, zodat ook
             # "lijkt te veel op de gebruikersnaam" meetelt (pietjepuk99 als
@@ -255,7 +302,10 @@ class NieuweMedewerkerForm(MedewerkerForm):
 
     def save(self, commit=True):
         medewerker = super().save(commit=False)
-        medewerker.set_password(self.cleaned_data["wachtwoord"])
+        if self.cleaned_data.get("wachtwoord"):
+            medewerker.set_password(self.cleaned_data["wachtwoord"])
+        else:
+            medewerker.set_unusable_password()
         if commit:
             medewerker.save()
         return medewerker

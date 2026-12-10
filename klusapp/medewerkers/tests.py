@@ -9,6 +9,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from klussen.models import Klus
 from uren.models import Uurblok
@@ -257,7 +258,7 @@ class MedewerkersBeherenTest(TestCase):
             {
                 "first_name": "Joep", "last_name": "Bakker", "username": "joep",
                 "functie": "Hovenier", "telefoon": "", "rol": Medewerker.Rol.MEDEWERKER,
-                "kleur": "#5B8FA8", "in_dienst_sinds": "2026-09-01",
+                "kleur": "#5B8FA8", "in_dienst_sinds": "2026-09-01", "vaste_werkdagen": [0, 1, 2],
                 "wachtwoord": "tuinbaas2026",
             },
         )
@@ -835,6 +836,7 @@ class MedewerkerZoalsProfielTest(TestCase):
         gegevens = {
             "first_name": "Sam", "last_name": "de Wit", "username": "sam",
             "rol": Medewerker.Rol.MEDEWERKER, "telefoon": "06 99", "kleur": "#5B8FA8",
+            "vaste_werkdagen": [0, 1, 2, 3, 4],
             "versie": versie_van(self.client, self.adres),
         }
         antwoord = self.client.post(self.adres, gegevens)
@@ -1225,7 +1227,7 @@ class StresstestMedewerkersTest(TestCase):
         from django.db import IntegrityError
         self.client.force_login(self.maarten)
         gegevens = {"first_name": "Kees", "username": "kees", "rol": "medewerker", "kleur": "#336699",
-                    "wachtwoord": "Sterk-wachtwoord-77"}
+                    "vaste_werkdagen": [0], "wachtwoord": "Sterk-wachtwoord-77"}
         # De tweede aanvraag komt binnen terwijl de eerste nog opslaat: het
         # formulier ziet nog geen "kees", de database wel.
         with patch("medewerkers.forms.NieuweMedewerkerForm.save", side_effect=IntegrityError):
@@ -1486,3 +1488,77 @@ class AppOpBeginschermTest(TestCase):
         html = self.client.get(reverse("inloggen")).content.decode()
         self.assertIn('class="opstartscherm"', html)
         self.assertIn('sessionStorage.getItem("opgestart")', html)
+
+
+class RolInstapperEnLegendTest(TestCase):
+    """Bij Rol kiest de eigenaar ook Instapper of Legend (10-12-2026). Dat
+    zijn geen eigen rechten: zie Medewerker.Soort."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.maarten = Medewerker.objects.create_user(
+            "maarten", password="x", first_name="Maarten", rol=Medewerker.Rol.EIGENAAR
+        )
+
+    def setUp(self):
+        self.client.force_login(self.maarten)
+
+    def nieuw(self, **extra):
+        gegevens = {"first_name": "Lot", "username": "lot", "kleur": "#336699",
+                    "wachtwoord": "Sterk-wachtwoord-77", "vaste_werkdagen": [0, 1]}
+        gegevens.update(extra)
+        return self.client.post(reverse("medewerker_nieuw"), gegevens)
+
+    def test_rol_heeft_vier_keuzes(self):
+        html = self.client.get(reverse("medewerker_nieuw")).content.decode()
+        for keuze in ("Eigenaar", "Medewerker", "Instapper", "Legend"):
+            self.assertIn(f">{keuze}</option>", html)
+
+    def test_instapper_heeft_geen_vaste_werkdagen(self):
+        self.assertEqual(self.nieuw(rol="instapper").status_code, 302)
+        lot = Medewerker.objects.get(username="lot")
+        self.assertEqual(lot.rol, Medewerker.Rol.MEDEWERKER)
+        self.assertEqual(lot.vaste_werkdagen, [])
+        self.assertTrue(lot.is_active)
+        self.assertEqual(lot.soort, Medewerker.Soort.INSTAPPER)
+        self.assertEqual(self.client.get(reverse("team")).context["instappers"], [lot])
+
+    def test_medewerker_zonder_werkdagen_wordt_afgekeurd(self):
+        antwoord = self.nieuw(rol="medewerker", vaste_werkdagen=[])
+        self.assertEqual(antwoord.status_code, 200)
+        self.assertContains(antwoord, "Kies dan bij Rol voor Instapper")
+
+    def test_legend_zonder_wachtwoord_kan_niet_inloggen(self):
+        antwoord = self.nieuw(rol="legend", wachtwoord="", uit_dienst_sinds="2019-06-30")
+        self.assertEqual(antwoord.status_code, 302)
+        lot = Medewerker.objects.get(username="lot")
+        self.assertFalse(lot.is_active)
+        self.assertFalse(lot.has_usable_password())
+        self.assertEqual(lot.uit_dienst_sinds, date(2019, 6, 30))
+        self.assertEqual(self.client.get(reverse("team")).context["legends"], [lot])
+
+    def test_legend_zonder_datum_krijgt_vandaag(self):
+        self.nieuw(rol="legend")
+        self.assertEqual(Medewerker.objects.get(username="lot").uit_dienst_sinds, timezone.localdate())
+
+    def test_wachtwoord_blijft_verplicht_voor_de_rest(self):
+        antwoord = self.nieuw(rol="medewerker", wachtwoord="")
+        self.assertEqual(antwoord.status_code, 200)
+        self.assertFalse(Medewerker.objects.filter(username="lot").exists())
+
+    def test_legend_terug_naar_medewerker(self):
+        oud = Medewerker.objects.create_user(
+            "oud", password="x", first_name="Oud", is_active=False, uit_dienst_sinds=date(2020, 1, 1)
+        )
+        adres = reverse("medewerker_bewerken", args=[oud.pk])
+        formulier = self.client.get(adres).context["formulier"]
+        self.assertEqual(formulier["rol"].value(), Medewerker.Soort.LEGEND)
+        antwoord = self.client.post(adres, {
+            "first_name": "Oud", "username": "oud", "kleur": "#336699", "rol": "medewerker",
+            "vaste_werkdagen": [0, 1, 2], "uit_dienst_sinds": "2020-01-01",
+            "versie": versie_van(self.client, adres),
+        })
+        self.assertRedirects(antwoord, adres)
+        oud.refresh_from_db()
+        self.assertTrue(oud.is_active)
+        self.assertIsNone(oud.uit_dienst_sinds)
