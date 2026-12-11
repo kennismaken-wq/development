@@ -129,6 +129,13 @@ class Medewerker(AbstractUser):
         help_text="Ingevuld als iemand uit dienst is. Uren en foto's blijven bewaard.",
     )
 
+    # Mag in het account van een medewerker kijken (Maarten, 11-12-2026:
+    # "alleen mijn account en die van Pieter"). Alleen samen met de rol
+    # eigenaar; zie kan_meekijken. Niet in de app zelf aan te zetten, zodat
+    # een eigenaar zichzelf dit recht niet kan geven: via /beheer/ of
+    # `manage.py meekijken`.
+    mag_meekijken = models.BooleanField(default=False)
+
     # HandigerAI's eigen account om mee te kijken (manage.py maak_beheerder).
     # Kan inloggen en ziet alles als eigenaar, maar staat nergens in de app.
     verborgen = models.BooleanField(default=False, editable=False)
@@ -201,6 +208,29 @@ class Medewerker(AbstractUser):
     @property
     def is_eigenaar(self):
         return self.rol == self.Rol.EIGENAAR
+
+    @property
+    def kan_meekijken(self):
+        return self.is_eigenaar and self.mag_meekijken and self.is_active
+
+
+class Meekijkmoment(models.Model):
+    """Wie wanneer in wiens account keek (medewerkers.views.wissel_naar).
+    Alles wat je daar doet, staat op naam van de medewerker; dit logboek
+    laat zien dat het eigenlijk de eigenaar was. Te zien in /beheer/."""
+
+    eigenaar = models.ForeignKey(Medewerker, on_delete=models.CASCADE, related_name="meegekeken")
+    medewerker = models.ForeignKey(Medewerker, on_delete=models.CASCADE, related_name="bekeken_door")
+    begonnen = models.DateTimeField(auto_now_add=True)
+    gestopt = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "meekijkmoment"
+        verbose_name_plural = "meekijkmomenten"
+        ordering = ["-begonnen"]
+
+    def __str__(self):
+        return f"{self.eigenaar} in het account van {self.medewerker}"
 
 
 class Poging(models.Model):

@@ -21,6 +21,18 @@
     {% url 'medewerker_bewerken' medewerker.pk as annuleren %}
     {% include "medewerkers/_gegevens.html" with persoon=medewerker annuleren_url=annuleren %}
 
+    {% if meekijkbaar %}
+      {% comment %} Alleen voor wie mag meekijken (Medewerker.mag_meekijken);
+         zie medewerkers/views.py:wissel_naar. {% endcomment %}
+      <h2 class="sectiekop">Meekijken</h2>
+      <form method="post" action="{% url 'wissel_naar' medewerker.pk %}" class="meekijkblok"
+            onsubmit="return confirm('Je gaat de app gebruiken als {{ medewerker.first_name|default:medewerker.naam|escapejs }}. Wat je daar doet, staat op zijn naam. Verder?');">
+        {% csrf_token %}
+        <p class="uitleg">Zie de app zoals {{ medewerker.first_name|default:medewerker.naam }} hem ziet: zijn startscherm, uren en klussen. Je kunt er ook uren of gegevens voor hem invullen. Bovenaan elk scherm staat dan een oranje balk met de knop terug.</p>
+        <button type="submit" class="knop">Kijk mee als {{ medewerker.first_name|default:medewerker.naam }}</button>
+      </form>
+    {% endif %}
+
     {% if medewerker.pk != user.pk %}
       <form method="post" action="{% url 'medewerker_dienst' medewerker.pk %}" class="verwijder"
             onsubmit="return confirm({% if medewerker.uit_dienst_sinds %}'{{ medewerker.naam }} weer in dienst nemen?'{% else %}'{{ medewerker.naam }} uit dienst zetten? Inloggen kan daarna niet meer; uren en foto’s blijven bewaard.'{% endif %});">

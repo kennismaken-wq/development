@@ -26,7 +26,7 @@ from .forms import (
     MedewerkerForm,
     NieuweMedewerkerForm,
 )
-from .models import Medewerker
+from .models import Medewerker, Meekijkmoment
 from . import testgegevens as demo_gegevens
 from .rechten import alleen_eigenaar
 from .tegels import zichtbare_profieltegels, zichtbare_tegels
@@ -177,8 +177,9 @@ def start(request):
             and Medewerker.objects.filter(
                 username__startswith=demo_gegevens.VOORVOEGSEL
             ).exists(),
-            # TIJDELIJK: met één tik als medewerker verder, om te testen.
-            "wisselbaar": _wisselbaar() if request.user.is_eigenaar and settings.TESTFUNCTIES else [],
+            # TIJDELIJK: met één tik als medewerker verder, om te testen. Op
+            # Maartens omgeving staat de knop alleen op de medewerkerpagina.
+            "wisselbaar": _wisselbaar() if request.user.kan_meekijken and settings.TESTFUNCTIES else [],
             "klussen_recent": klussen_recent,
             "uren_stats": uren_stats,
             "maandwidget": totalen.maand_heatmap(request.user, vandaag),
@@ -425,7 +426,11 @@ def medewerker_bewerken(request, pk):
     return render(
         request,
         "medewerkers/form.html",
-        {"formulier": formulier, "nieuw": False, "medewerker": medewerker, "bewerken": bewerken},
+        {
+            "formulier": formulier, "nieuw": False, "medewerker": medewerker, "bewerken": bewerken,
+            # De knop "Kijk mee in het account van ..." (zie wissel_naar).
+            "meekijkbaar": request.user.kan_meekijken and _wisselbaar().filter(pk=medewerker.pk).exists(),
+        },
     )
 
 
@@ -544,7 +549,13 @@ def testgegevens(request):
     return redirect("start")
 
 
-# ── TIJDELIJK: wisselen van account om te testen ────────────────────────────
+# ── Meekijken in het account van een medewerker ─────────────────────────────
+# Sinds 11-12-2026 een echte functie (Maarten: "dan kom ik in de omgeving van
+# die persoon, zijn dashboard etc."), maar alleen voor wie mag_meekijken heeft:
+# Maarten en Pieter. De knop staat op de pagina van de medewerker; elk bezoek
+# komt in het logboek (Meekijkmoment) en de balk in basis.html maakt op elk
+# scherm duidelijk in wiens account je zit.
+# Oorspronkelijk een testhulpmiddel:
 # Zolang we bouwen, wil je snel zien wat een medewerker ziet zonder uit te
 # loggen en een wachtwoord te zoeken. Een eigenaar kan daarom met één tik als
 # medewerker verder, en via de balk bovenaan elk scherm weer terug.
@@ -565,11 +576,11 @@ def _wisselbaar():
 @require_POST
 @alleen_eigenaar
 def wissel_naar(request, pk):
-    # Uit op Maartens echte omgeving (settings.TESTFUNCTIES).
-    if not settings.TESTFUNCTIES:
+    if not request.user.kan_meekijken:
         raise Http404
     doel = get_object_or_404(_wisselbaar(), pk=pk)
     eigen = request.user.pk
+    Meekijkmoment.objects.create(eigenaar=request.user, medewerker=doel)
     # login() maakt de sessie leeg als er iemand anders inlogt, dus pas
     # daarna onthouden wie je eigenlijk bent.
     login(request, doel, backend=BACKEND)
@@ -589,6 +600,12 @@ def wissel_terug(request):
     ).first()
     if eigen is None:
         return redirect("start")
+    Meekijkmoment.objects.filter(
+        eigenaar=eigen, medewerker=request.user, gestopt__isnull=True
+    ).update(gestopt=timezone.now())
+    bekeken = request.user
     login(request, eigen, backend=BACKEND)
     messages.success(request, f"Je bent weer {eigen.naam}.")
+    if _te_beheren(eigen).filter(pk=bekeken.pk).exists():
+        return redirect("medewerker_bewerken", pk=bekeken.pk)
     return redirect("start")

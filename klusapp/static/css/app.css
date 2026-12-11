@@ -2845,13 +2845,6 @@ html.klus-terug-navigatie .kaart{
   font-size:12px; color:rgba(255,255,255,0.75); max-width:100%;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
-.wisselbalk{
-  display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap;
-  margin:0 0 1rem; padding:.55rem .6rem .55rem .9rem; border-radius:16px;
-  background:rgba(var(--accent-rgb),0.16); border:1px solid rgba(var(--accent-rgb),0.45);
-  font-size:13px; color:rgba(255,255,255,0.85);
-}
-.wisselbalk strong{ color:var(--hi); font-weight:600; }
 
 /* ══════════ BESTAND-OVERLAY ══════════
    Dezelfde popup als voor foto's (dialog.foto-popup hierboven), nu ook voor
@@ -3467,3 +3460,34 @@ button.vandaag-chip{ font-family:inherit; cursor:pointer; }
 .teamtegel.legend{ filter:grayscale(1); transition:filter .25s; }
 @media (hover:hover){ .teamtegel.legend:hover{ filter:none; } }
 .teamtegel.legend:active{ filter:none; }
+
+/* ══════════ MEEKIJKEN ══════════
+   Als eigenaar in het account van een medewerker (medewerkers.views.
+   wissel_naar): een oranje balk vast bovenin beeld en een oranje rand om het
+   hele scherm, zodat je het op geen enkel scherm mist. Oranje omdat de app
+   verder groen is. */
+body.meekijken{ --meekijk:#f29b30; padding-top:56px; }
+body.meekijken::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:999;
+  border:4px solid var(--meekijk);
+}
+.meekijkbalk{
+  position:fixed; top:0; left:0; right:0; z-index:1000;
+  display:flex; align-items:center; gap:.6rem;
+  min-height:56px; padding:.45rem .8rem calc(.45rem) max(.8rem, env(safe-area-inset-left));
+  padding-top:max(.45rem, env(safe-area-inset-top));
+  background:var(--meekijk); color:#1d1300;
+  font-size:14px; box-shadow:0 2px 12px rgba(0,0,0,0.35);
+}
+.meekijkbalk .mw-bol{ width:32px; height:32px; flex-shrink:0; }
+.meekijktekst{ flex:1; min-width:0; line-height:1.25; }
+.meekijktekst strong{ font-weight:700; }
+.meekijkuitleg{ opacity:.8; }
+@media (max-width:520px){ .meekijkuitleg{ display:none; } }
+.meekijkterug{
+  flex-shrink:0; border:0; border-radius:999px; cursor:pointer;
+  padding:.5rem .9rem; font:inherit; font-weight:600;
+  background:#1d1300; color:#fff;
+}
+.meekijkterug:hover{ filter:brightness(1.3); }
+.meekijkblok .knop{ margin-top:.2rem; }

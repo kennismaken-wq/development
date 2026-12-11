@@ -698,11 +698,12 @@ class ProfielfotoTest(TestCase):
 
 
 class WisselenTest(TestCase):
-    """TIJDELIJK: als eigenaar met één tik meekijken als medewerker."""
+    """Als eigenaar meekijken in het account van een medewerker."""
 
     def setUp(self):
         self.maarten = Medewerker.objects.create_user(
-            "maarten", password="x", first_name="Maarten", rol=Medewerker.Rol.EIGENAAR
+            "maarten", password="x", first_name="Maarten", rol=Medewerker.Rol.EIGENAAR,
+            mag_meekijken=True,
         )
         self.sam = Medewerker.objects.create_user("sam", password="x", first_name="Sam")
 
@@ -728,7 +729,7 @@ class WisselenTest(TestCase):
         self.client.post(reverse("wissel_terug"))
         self.assertEqual(self.ingelogd(), self.maarten)
         html = self.client.get(reverse("start")).content.decode()
-        self.assertNotIn('class="wisselbalk"', html)
+        self.assertNotIn('class="meekijkbalk"', html)
 
     def test_medewerker_kan_niet_wisselen(self):
         self.client.force_login(self.sam)
@@ -1060,13 +1061,22 @@ class ZonderTestfunctiesTest(TestCase):
         )
         self.sam = Medewerker.objects.create_user("sam", password="x", first_name="Sam")
 
-    def test_geen_wisselknoppen_en_wisselen_kan_niet(self):
+    def test_geen_wisselknoppen_en_zonder_recht_geen_meekijken(self):
         self.client.force_login(self.maarten)
         html = self.client.get(reverse("start")).content.decode()
         self.assertNotIn(reverse("wissel_naar", args=[self.sam.pk]), html)
         antwoord = self.client.post(reverse("wissel_naar", args=[self.sam.pk]))
         self.assertEqual(antwoord.status_code, 404)
         self.assertEqual(self.client.get(reverse("start")).context["user"], self.maarten)
+
+    def test_met_recht_wel_meekijken_via_de_medewerkerpagina(self):
+        Medewerker.objects.filter(pk=self.maarten.pk).update(mag_meekijken=True)
+        self.client.force_login(self.maarten)
+        self.assertNotIn(reverse("wissel_naar", args=[self.sam.pk]), self.client.get(reverse("start")).content.decode())
+        pagina = self.client.get(reverse("medewerker_bewerken", args=[self.sam.pk]))
+        self.assertContains(pagina, reverse("wissel_naar", args=[self.sam.pk]))
+        self.client.post(reverse("wissel_naar", args=[self.sam.pk]))
+        self.assertEqual(self.client.get(reverse("start")).context["user"], self.sam)
 
     def test_eigenaar_komt_niet_in_beheer(self):
         self.assertFalse(self.maarten.is_staff)
@@ -1203,6 +1213,7 @@ class StresstestMedewerkersTest(TestCase):
         self.assertEqual(Medewerker.alle.count(), 3)
 
     def test_verborgen_account_kan_terugwisselen(self):
+        Medewerker.alle.filter(pk=self.admin.pk).update(mag_meekijken=True)
         self.client.force_login(Medewerker.alle.get(pk=self.admin.pk))
         self.client.post(reverse("wissel_naar", args=[self.sam.pk]))
         self.assertContains(self.client.get(reverse("start")), reverse("wissel_terug"))
@@ -1562,3 +1573,83 @@ class RolInstapperEnLegendTest(TestCase):
         oud.refresh_from_db()
         self.assertTrue(oud.is_active)
         self.assertIsNone(oud.uit_dienst_sinds)
+
+
+@override_settings(TESTFUNCTIES=False)
+class MeekijkenTest(TestCase):
+    """Maarten, 11-12-2026: in de omgeving van een medewerker komen, maar
+    alleen hij en Pieter. En duidelijk zien dat je in andermans account zit."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.maarten = Medewerker.objects.create_user(
+            "maarten", password="x", first_name="Maarten", rol=Medewerker.Rol.EIGENAAR, mag_meekijken=True
+        )
+        cls.els = Medewerker.objects.create_user("els", password="x", first_name="Els", rol=Medewerker.Rol.EIGENAAR)
+        cls.sam = Medewerker.objects.create_user("sam", password="x", first_name="Sam")
+
+    def pagina_van_sam(self):
+        return self.client.get(reverse("medewerker_bewerken", args=[self.sam.pk]))
+
+    def test_knop_alleen_voor_wie_mag_meekijken(self):
+        self.client.force_login(self.maarten)
+        self.assertContains(self.pagina_van_sam(), "Kijk mee als Sam")
+        self.client.force_login(self.els)
+        self.assertNotContains(self.pagina_van_sam(), "Kijk mee als Sam")
+        self.assertEqual(self.client.post(reverse("wissel_naar", args=[self.sam.pk])).status_code, 404)
+
+    def test_medewerker_met_vinkje_kan_het_niet(self):
+        Medewerker.objects.filter(pk=self.sam.pk).update(mag_meekijken=True)
+        self.client.force_login(Medewerker.objects.get(pk=self.sam.pk))
+        self.assertEqual(self.client.post(reverse("wissel_naar", args=[self.maarten.pk])).status_code, 404)
+
+    def test_geen_knop_bij_jezelf_of_een_andere_eigenaar(self):
+        self.client.force_login(self.maarten)
+        for persoon in (self.maarten, self.els):
+            pagina = self.client.get(reverse("medewerker_bewerken", args=[persoon.pk]))
+            self.assertNotContains(pagina, reverse("wissel_naar", args=[persoon.pk]))
+
+    def test_balk_op_elk_scherm_en_terug_naar_de_medewerker(self):
+        self.client.force_login(self.maarten)
+        self.client.post(reverse("wissel_naar", args=[self.sam.pk]))
+        for adres in (reverse("start"), reverse("mijn_profiel"), reverse("team")):
+            pagina = self.client.get(adres)
+            self.assertContains(pagina, 'class="meekijkbalk"')
+            self.assertContains(pagina, "Je zit in het account van <strong>Sam</strong>")
+            self.assertContains(pagina, "<title>Als Sam · ")
+        antwoord = self.client.post(reverse("wissel_terug"))
+        self.assertRedirects(antwoord, reverse("medewerker_bewerken", args=[self.sam.pk]))
+        self.assertNotContains(self.client.get(reverse("start")), 'class="meekijkbalk"')
+
+    def test_logboek(self):
+        from .models import Meekijkmoment
+        self.client.force_login(self.maarten)
+        self.client.post(reverse("wissel_naar", args=[self.sam.pk]))
+        moment = Meekijkmoment.objects.get()
+        self.assertEqual((moment.eigenaar, moment.medewerker, moment.gestopt), (self.maarten, self.sam, None))
+        self.client.post(reverse("wissel_terug"))
+        moment.refresh_from_db()
+        self.assertIsNotNone(moment.gestopt)
+
+    @override_settings(PUSHMELDINGEN=True)
+    def test_meldingen_aanzetten_tijdens_meekijken_doet_niets(self):
+        from pushberichten.models import Abonnement
+        self.client.force_login(self.maarten)
+        self.client.post(reverse("wissel_naar", args=[self.sam.pk]))
+        antwoord = self.client.post(
+            reverse("push_aanmelden"),
+            data='{"endpoint": "https://push.voorbeeld/1", "keys": {"p256dh": "a", "auth": "b"}}',
+            content_type="application/json",
+        )
+        self.assertEqual(antwoord.status_code, 204)
+        self.assertFalse(Abonnement.objects.exists())
+
+    def test_commando_zet_het_recht(self):
+        uit = StringIO()
+        call_command("meekijken", "els", stdout=uit)
+        self.assertTrue(Medewerker.objects.get(pk=self.els.pk).mag_meekijken)
+        self.assertIn("Els (els)", uit.getvalue())
+        call_command("meekijken", "els", "--uit", stdout=StringIO())
+        self.assertFalse(Medewerker.objects.get(pk=self.els.pk).mag_meekijken)
+        with self.assertRaises(CommandError):
+            call_command("meekijken", "bestaatniet", stdout=StringIO())

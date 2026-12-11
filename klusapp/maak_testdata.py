@@ -20,6 +20,7 @@ def zorg_voor(username, voornaam, achternaam, rol, wachtwoord, staff=False):
         defaults={"first_name": voornaam, "last_name": achternaam, "rol": rol},
     )
     mw.first_name, mw.last_name, mw.rol = voornaam, achternaam, rol
+    mw.mag_meekijken = rol == Medewerker.Rol.EIGENAAR
     # is_staff volgt automatisch uit de rol; zie Medewerker.save()
     mw.is_superuser = staff
     # Een bestaand account houdt zijn eigen wachtwoord.

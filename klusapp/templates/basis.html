@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1D1D1B">
-  <title>{% block titel %}Klusapp{% endblock %} · De Groene M</title>
+  <title>{% if gewisseld_van %}Als {{ user.first_name|default:user.naam }} · {% endif %}{% block titel %}Klusapp{% endblock %} · De Groene M</title>
   {% load static %}
   <link rel="icon" href="{% static 'img/favicon.png' %}" sizes="32x32">
   <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/icoon-180.png' %}">
@@ -73,7 +73,19 @@
     {% endif %}
   {% endif %}
 </head>
-<body{% if user.is_authenticated %} class="met-navigatie"{% endif %}>
+<body class="{% if user.is_authenticated %}met-navigatie{% endif %}{% if gewisseld_van %} meekijken{% endif %}">
+  {% if gewisseld_van %}
+    {% comment %} Je zit als eigenaar in het account van een medewerker; zie
+       medewerkers/views.py:wissel_naar. Buiten de kaart en vast bovenin
+       beeld, met een oranje rand om het hele scherm: zo kun je het op geen
+       enkel scherm missen. {% endcomment %}
+    <form method="post" action="{% url 'wissel_terug' %}" class="meekijkbalk" role="status">
+      {% csrf_token %}
+      {% include "_medewerkerbol.html" with persoon=user klasse="mw-bol" %}
+      <span class="meekijktekst">Je zit in het account van <strong>{{ user.naam }}</strong><span class="meekijkuitleg"> · wat je doet, staat op zijn naam</span></span>
+      <button type="submit" class="meekijkterug">Terug naar {{ gewisseld_van.first_name|default:gewisseld_van.naam }}</button>
+    </form>
+  {% endif %}
   <div class="opstartscherm" aria-hidden="true"><img src="{% static 'img/logo-de-groene-m-licht.png' %}" alt="" width="512" height="437"></div>
   {% if user.is_authenticated %}
     {% load pictogrammen %}
@@ -115,16 +127,6 @@
         <p class="sub">{% block sub %}{% endblock %}</p>
       </div>
     </div>
-
-    {% if gewisseld_van %}
-      {% comment %} TIJDELIJK: je kijkt mee als medewerker; zie
-         medewerkers/views.py:wissel_naar. {% endcomment %}
-      <form method="post" action="{% url 'wissel_terug' %}" class="wisselbalk">
-        {% csrf_token %}
-        <span>Je kijkt mee als <strong>{{ user.naam }}</strong></span>
-        <button type="submit" class="knop-stil">Terug naar {{ gewisseld_van.first_name|default:gewisseld_van.naam }}</button>
-      </form>
-    {% endif %}
 
     {% block inhoud %}{% endblock %}
   </div>

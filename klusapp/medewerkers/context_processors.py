@@ -11,7 +11,7 @@ def tegels(request):
 
 
 def wissel(request):
-    """TIJDELIJK: wie je eigenlijk bent als je als medewerker meekijkt, zodat
+    """Wie je eigenlijk bent als je in het account van een medewerker zit, zodat
     basis.html op elk scherm de terugknop kan tonen. Zie views.wissel_naar."""
     if not request.user.is_authenticated:
         return {}

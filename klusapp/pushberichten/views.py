@@ -40,6 +40,10 @@ def aanmelden(request):
         return HttpResponseBadRequest("Onbekend abonnement")
     if not isinstance(endpoint, str) or not endpoint.startswith("https://"):
         return HttpResponseBadRequest("Onbekend abonnement")
+    if "gewisseld_van" in request.session:
+        # De eigenaar kijkt mee (medewerkers.views.wissel_naar). Dit is zijn
+        # toestel: anders kreeg hij voortaan de meldingen van de medewerker.
+        return HttpResponse(status=204)
     Abonnement.objects.update_or_create(
         endpoint=endpoint,
         defaults={"medewerker": request.user, "p256dh": p256dh, "auth": auth},
