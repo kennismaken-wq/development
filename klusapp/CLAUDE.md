@@ -31,6 +31,16 @@ artikel 2 én tegen het gespreksverslag met Maarten; de negen punten staan.
 in `spel/`, op `/spel/`, met een tegel "Game" bij de apps op het startscherm.
 Zie CONTEXT.md §1.
 
+**Native app (optionele uitbreiding uit de overeenkomst), in aanbouw:** de
+app voor de App Store en Google Play staat in `../klusapp-app/` (Expo), als
+schil om deze site. Zie de README daar. De site herkent de app aan
+`DeGroeneMApp/` in het user-agent (`pushberichten.context_processors.in_app`):
+dan geen installeerbalk en geen Web Push, maar `static/js/app-brug.js` voor
+meldingen (`AppToestel`, `/push/app-aanmelden/`) en de testschakelaar voor de
+keurder. Meldingen gaan via `pushberichten.versturen.naar_medewerkers` naar
+browser én app; gebruik die, niet de losse `stuur`. In de browser verandert
+er niets.
+
 **Meerwerk (offerte 2026-O01, onderdeel 2):** de koppeling met Claude
 (MCP-connector) staat in `koppeling/`: het MCP-eindpunt op `/mcp`, OAuth-inlog
 waarbij alleen een eigenaar toestemming kan geven, en het scherm

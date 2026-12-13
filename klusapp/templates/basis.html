@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl"{% if in_app %} class="in-app"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -56,12 +56,21 @@
      een <dialog> wordt gezet er al over beschikt. {% endcomment %}
   <script src="{% static 'js/beweging.js' %}"></script>
   <script src="{% static 'js/klus-overgang.js' %}"></script>
-  <script src="{% static 'js/app-installeren.js' %}" defer></script>
-  {% if pushmeldingen %}
-    {% comment %} Pushmeldingen aanzetten. Zie pushberichten/ en
-       static/js/pushmelding.js. {% endcomment %}
+  {% if in_app %}
+    {% comment %} Geopend in de app uit de App Store of Google Play
+       (klusapp-app/): geen installeerbalk en geen service worker, en
+       meldingen lopen via de app in plaats van Web Push. Zie
+       static/js/app-brug.js en pushberichten/context_processors.py. {% endcomment %}
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <script src="{% static 'js/pushmelding.js' %}" defer></script>
+    <script src="{% static 'js/app-brug.js' %}" defer></script>
+  {% else %}
+    <script src="{% static 'js/app-installeren.js' %}" defer></script>
+    {% if pushmeldingen %}
+      {% comment %} Pushmeldingen aanzetten. Zie pushberichten/ en
+         static/js/pushmelding.js. {% endcomment %}
+      <meta name="csrf-token" content="{{ csrf_token }}">
+      <script src="{% static 'js/pushmelding.js' %}" defer></script>
+    {% endif %}
   {% endif %}
 </head>
 <body{% if user.is_authenticated %} class="met-navigatie"{% endif %}>

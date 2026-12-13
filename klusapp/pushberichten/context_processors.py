@@ -5,3 +5,15 @@ def pushmeldingen(request):
     """basis.html laadt static/js/pushmelding.js alleen als dit aan staat:
     ingelogd en settings.PUSHMELDINGEN."""
     return {"pushmeldingen": settings.PUSHMELDINGEN and request.user.is_authenticated}
+
+
+# De app uit de App Store en Google Play (klusapp-app/) zet dit achter het
+# user-agent van zijn WebView.
+APP_KENMERK = "DeGroeneMApp/"
+
+
+def in_app(request):
+    """Wordt de site geopend in de app? Dan geen installeerbalk en geen Web
+    Push (dat werkt niet in een app), maar de koppeling met de app
+    (static/js/app-brug.js). In de browser verandert er niets."""
+    return {"in_app": APP_KENMERK in request.META.get("HTTP_USER_AGENT", "")}

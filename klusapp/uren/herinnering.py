@@ -62,17 +62,15 @@ def stuur_herinneringen(dag, ochtend):
     """Stuur de meldingen voor `dag`. Geeft (aantal mensen, aantal toestellen
     waar een melding heen ging)."""
     from pushberichten import versturen
-    from pushberichten.models import Abonnement
 
     mensen = wie_vergat(dag)
     toestellen = 0
     url = f"{reverse('mijn_uren')}?dag={dag.isoformat()}"
     for medewerker, klusnamen in mensen:
         titel, tekst = bericht(dag, klusnamen, ochtend)
-        for abonnement in Abonnement.objects.filter(medewerker=medewerker):
-            # Twaalf uur bewaren als de telefoon uit staat: de avondmelding
-            # mag 's nachts nog binnenkomen, daarna komt die van de ochtend.
-            toestellen += bool(
-                versturen.stuur(abonnement, titel, tekst, url, tag=f"uren-{dag.isoformat()}", ttl=12 * 3600)
-            )
+        # Twaalf uur bewaren als de telefoon uit staat: de avondmelding
+        # mag 's nachts nog binnenkomen, daarna komt die van de ochtend.
+        toestellen += versturen.naar_medewerkers(
+            [medewerker], titel, tekst, url, tag=f"uren-{dag.isoformat()}", ttl=12 * 3600
+        )
     return len(mensen), toestellen

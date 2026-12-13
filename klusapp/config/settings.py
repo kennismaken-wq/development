@@ -38,6 +38,10 @@ INSTALLEERBALK = os.environ.get("KLUSAPP_INSTALLEERBALK", "1" if TESTFUNCTIES el
 # TESTFUNCTIES, zodat ze ook op Maartens omgeving aan kunnen: daar
 # KLUSAPP_PUSHMELDINGEN=1 in de .env zetten (docs/DEPLOY.md).
 PUSHMELDINGEN = os.environ.get("KLUSAPP_PUSHMELDINGEN", "1" if TESTFUNCTIES else "0") == "1"
+# Toegangstoken voor de pushdienst van Expo (meldingen naar de app uit de
+# stores, zie pushberichten/versturen.py). Alleen nodig als de beveiligde
+# modus in het Expo-dashboard aan staat; leeg werkt ook.
+EXPO_TOKEN = os.environ.get("KLUSAPP_EXPO_TOKEN", "")
 
 # In productie moet de sleutel uit de omgeving komen; lokaal mag een vaste
 # ontwikkelsleutel, zodat je niet elke keer opnieuw hoeft in te loggen.
@@ -92,6 +96,7 @@ TEMPLATES = [
                 "medewerkers.context_processors.tegels",
                 "medewerkers.context_processors.wissel",
                 "pushberichten.context_processors.pushmeldingen",
+                "pushberichten.context_processors.in_app",
             ],
         },
     },

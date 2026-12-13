@@ -184,7 +184,6 @@ def meld(notitie_pk):
     """Stuur de melding naar de telefoons van iedereen die bij de klus hoort,
     behalve de schrijver. Draait in een eigen thread (zie plan_melding)."""
     from pushberichten import versturen
-    from pushberichten.models import Abonnement
 
     close_old_connections()
     try:
@@ -195,10 +194,7 @@ def meld(notitie_pk):
         titel = f"{schrijversnaam(notitie.geschreven_door)} · {notitie.klus.naam}"
         tekst = _melding_tekst(notitie, notitie.fotos.count())
         url = reverse("klus_chat", args=[notitie.klus_id])
-        verstuurd = 0
-        for abonnement in Abonnement.objects.filter(medewerker__in=ontvangers):
-            verstuurd += bool(versturen.stuur(abonnement, titel, tekst, url, tag=f"klus-{notitie.klus_id}", ttl=86400))
-        return verstuurd
+        return versturen.naar_medewerkers(ontvangers, titel, tekst, url, tag=f"klus-{notitie.klus_id}", ttl=86400)
     except Exception:  # een melding mag nooit het bericht zelf laten mislukken
         log.exception("Melding bij notitie %s mislukt", notitie_pk)
         return 0

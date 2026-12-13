@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "De Groene M",
+    "slug": "klusapp-de-groene-m",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#1D1D1B",
+    "ios": {
+      "bundleIdentifier": "nl.handigerai.degroenem",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Om foto's te maken voor klussen en de chat.",
+        "NSPhotoLibraryUsageDescription": "Om foto's uit je fotobibliotheek toe te voegen aan klussen en de chat.",
+        "NSMicrophoneUsageDescription": "Om je uren en berichten in te spreken.",
+        "NSMotionUsageDescription": "Om de game met het kantelen van je telefoon te besturen.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "nl.handigerai.degroenem",
+      "adaptiveIcon": {
+        "backgroundColor": "#1D1D1B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#1D1D1B"
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#95BF1D"
+        }
+      ]
+    ],
+    "extra": {
+      "basisUrl": "https://develop.handigerai.nl",
+      "testUrl": "https://develop.handigerai.nl",
+      "toegestaneHosts": [
+        "develop.handigerai.nl",
+        "degroenem.handigerai.nl"
+      ]
+    }
+  }
+}

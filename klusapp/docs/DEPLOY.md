@@ -219,6 +219,12 @@ in `/beheer/` mag.
 Zonder die regel werkt de chat gewoon, maar krijgt niemand een melding op zijn
 telefoon. Na het aanzetten `systemctl restart degroenem.service`.
 
+**Meldingen naar de app uit de stores** (`../klusapp-app/`) gaan via de
+pushdienst van Expo en volgen dezelfde `KLUSAPP_PUSHMELDINGEN`. Staat in het
+Expo-dashboard de beveiligde modus aan, zet dan ook `KLUSAPP_EXPO_TOKEN=<token>`
+in de `.env` (een toegangstoken van het Expo-account van HandigerAI). Leeg werkt
+zolang die modus uit staat.
+
 **Terug naar de vorige versie** als een deploy misgaat. Het script toont de oude
 commit (`OUD`) en zet de dump daarvan klaar:
 

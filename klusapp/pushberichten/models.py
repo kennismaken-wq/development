@@ -34,3 +34,24 @@ class Abonnement(models.Model):
 
     def __str__(self):
         return f"{self.medewerker} · {self.endpoint[:40]}…"
+
+
+class AppToestel(models.Model):
+    """Eén telefoon met de app uit de App Store of Google Play (klusapp-app/).
+    Binnen de app werkt Web Push niet; de app meldt zich aan met een token van
+    de pushdienst van Expo, en meldingen gaan via Expo naar Apple of Google.
+    Zie versturen.stuur_app."""
+
+    medewerker = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="apptoestellen"
+    )
+    token = models.CharField(max_length=200, unique=True)  # ExponentPushToken[…]
+    platform = models.CharField(max_length=10, blank=True)  # ios / android
+    aangemaakt = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "app-toestel"
+        verbose_name_plural = "app-toestellen"
+
+    def __str__(self):
+        return f"{self.medewerker} · {self.platform or 'app'}"

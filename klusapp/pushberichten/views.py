@@ -1,6 +1,7 @@
 """Meldingen aanzetten op een toestel. Alles geeft 404 als
 settings.PUSHMELDINGEN uit staat."""
 import json
+import re
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -8,7 +9,10 @@ from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonRespo
 from django.views.decorators.http import require_GET, require_POST
 
 from . import versturen
-from .models import Abonnement
+from .models import Abonnement, AppToestel
+
+# Zo ziet een token van de pushdienst van Expo eruit.
+EXPO_TOKEN_VORM = re.compile(r"^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,100}\]$")
 
 
 def _alleen_als_aan():
@@ -39,5 +43,29 @@ def aanmelden(request):
     Abonnement.objects.update_or_create(
         endpoint=endpoint,
         defaults={"medewerker": request.user, "p256dh": p256dh, "auth": auth},
+    )
+    return HttpResponse(status=204)
+
+
+@login_required
+@require_POST
+def app_aanmelden(request):
+    """De app (klusapp-app/) meldt zijn telefoon aan voor meldingen. De
+    pagina in de app haalt het token bij de app op (static/js/app-brug.js)
+    en stuurt het hierheen, met de sessie van wie er ingelogd is. Logt
+    iemand anders in op dezelfde telefoon, dan gaat het toestel naar die."""
+    _alleen_als_aan()
+    try:
+        data = json.loads(request.body)
+        token = data["token"]
+        platform = data.get("platform", "")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return HttpResponseBadRequest("Onbekend toestel")
+    if not isinstance(token, str) or not EXPO_TOKEN_VORM.match(token):
+        return HttpResponseBadRequest("Onbekend toestel")
+    if platform not in ("ios", "android"):
+        platform = ""
+    AppToestel.objects.update_or_create(
+        token=token, defaults={"medewerker": request.user, "platform": platform}
     )
     return HttpResponse(status=204)
