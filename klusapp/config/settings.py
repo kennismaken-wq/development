@@ -29,10 +29,11 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 TESTFUNCTIES = os.environ.get("KLUSAPP_TESTFUNCTIES", "1") == "1"
 
 # Het balkje "Zet de klusapp op je beginscherm" op het startscherm
-# (static/js/app-installeren.js). Op Maartens omgeving uit: daar krijgen
-# mensen de installatielink /installeren/ toegestuurd. De app blijft daar
+# (static/js/app-installeren.js). Overal standaard uit (Thijmen, 16-12-2026:
+# "deze balk mag er even uit"); aan met KLUSAPP_INSTALLEERBALK=1. Mensen
+# krijgen de installatielink /installeren/ toegestuurd, en de app blijft
 # gewoon installeerbaar (manifest, service worker, iconen).
-INSTALLEERBALK = os.environ.get("KLUSAPP_INSTALLEERBALK", "1" if TESTFUNCTIES else "0") == "1"
+INSTALLEERBALK = os.environ.get("KLUSAPP_INSTALLEERBALK", "0") == "1"
 
 # Meldingen op de telefoon (pushberichten/), voor de chat per klus. Los van
 # TESTFUNCTIES, zodat ze ook op Maartens omgeving aan kunnen: daar

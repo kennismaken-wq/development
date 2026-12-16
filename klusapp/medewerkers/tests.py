@@ -1443,10 +1443,16 @@ class AppOpBeginschermTest(TestCase):
         self.assertIn('rel="manifest" href="/manifest.webmanifest"', html)
         self.assertIn("app-installeren.js", html)
 
+    @override_settings(INSTALLEERBALK=True)
     def test_installeerbalkje_alleen_op_startscherm(self):
         self.client.force_login(self.medewerker)
         self.assertIn('id="installeer"', self.client.get(reverse("start")).content.decode())
         self.assertNotIn('id="installeer"', self.client.get(reverse("klussen")).content.decode())
+
+    def test_installeerbalkje_staat_standaard_uit(self):
+        # Thijmen, 16-12-2026: "deze balk mag er even uit".
+        from django.conf import settings
+        self.assertFalse(settings.INSTALLEERBALK)
 
     def test_geen_installeerbalkje_als_uitgezet(self):
         self.client.force_login(self.medewerker)
