@@ -1,0 +1,15 @@
+{% comment %} Eén dag zonder uren op de persoonspagina van Ons team. Met
+   "Invullen" kijkt de eigenaar mee als die persoon en komt hij meteen op
+   die dag in zijn uren (medewerkers.views.wissel_naar met `dag`). {% endcomment %}
+<li>
+  <span class="wanneer">{% if jaar %}{{ datum|date:"D j b Y" }}{% else %}{{ datum|date:"D j b" }}{% endif %}</span>
+  <span class="waar">{{ namen|join:", " }}</span>
+  {% if meekijkbaar %}
+    <form method="post" action="{% url 'wissel_naar' persoon.pk %}" class="invullen"
+          onsubmit="return confirm('Je gaat de app gebruiken als {{ persoon.first_name|default:persoon.naam|escapejs }}, op {{ datum|date:"l j F"|escapejs }}. Wat je daar doet, staat op zijn naam. Verder?');">
+      {% csrf_token %}
+      <input type="hidden" name="dag" value="{{ datum|date:"Y-m-d" }}">
+      <button type="submit" class="knop-stil">Invullen</button>
+    </form>
+  {% endif %}
+</li>

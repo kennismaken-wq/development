@@ -575,6 +575,15 @@ def wissel_naar(request, pk):
     login(request, doel, backend=BACKEND)
     # Geen melding: de balk bovenaan elk scherm zegt het al.
     request.session[SESSIE_WISSEL] = eigen
+    # Vanuit "Ontbreekt nog" op Ons team (16-12-2026): meteen naar die dag in
+    # zijn uren, om ze in te vullen. Alleen een datum, geen vrij adres, zodat
+    # dit nergens anders heen kan sturen.
+    try:
+        dag = date.fromisoformat(request.POST.get("dag", ""))
+    except ValueError:
+        dag = None
+    if dag:
+        return redirect(f"{reverse('mijn_uren')}?dag={dag.isoformat()}")
     return redirect("start")
 
 

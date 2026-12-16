@@ -110,7 +110,10 @@ class UrendekkingTest(TestCase):
         self.assertContains(antwoord, "di 1 dec")
         self.assertContains(antwoord, "Van eerder nog 1 dag zonder uren")
         self.assertContains(antwoord, "vr 27 nov 2026")
-        self.assertContains(antwoord, "Kijk mee als Sam om ze in te vullen")
+        self.assertContains(antwoord, "Kijk mee als Sam</button>", html=False)
+        # Per dag een knop die meteen naar die dag in zijn uren gaat.
+        self.assertContains(antwoord, 'name="dag" value="2026-12-01"', html=False)
+        self.assertContains(antwoord, 'name="dag" value="2026-11-27"', html=False)
         # Met iets dat mist opent de pagina meteen op Klussen.
         self.assertContains(antwoord, 'class="tabblad actief" data-tab="klussen"')
 
@@ -120,3 +123,13 @@ class UrendekkingTest(TestCase):
         self.plan(date(2026, 12, 1))
         d = urendekking([self.sam], VANDAAG, vanaf=date(2026, 12, 1))[self.sam.pk]
         self.assertEqual((d["sinds"], d["ingepland"], d["ingevuld"]), (date(2026, 12, 1), 1, 0))
+
+    def test_invullen_brengt_je_naar_die_dag(self):
+        Medewerker.objects.filter(pk=self.maarten.pk).update(mag_meekijken=True)
+        self.client.force_login(Medewerker.objects.get(pk=self.maarten.pk))
+        antwoord = self.client.post(reverse("wissel_naar", args=[self.sam.pk]), {"dag": "2026-12-01"})
+        self.assertRedirects(antwoord, reverse("mijn_uren") + "?dag=2026-12-01", fetch_redirect_response=False)
+        self.client.post(reverse("wissel_terug"))
+        # Geen geldige datum: gewoon naar het startscherm, nooit ergens anders heen.
+        antwoord = self.client.post(reverse("wissel_naar", args=[self.sam.pk]), {"dag": "https://elders.nl"})
+        self.assertRedirects(antwoord, reverse("start"), fetch_redirect_response=False)
