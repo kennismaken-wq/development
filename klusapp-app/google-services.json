@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "809843829711",
+    "project_id": "klusapp-degroenem",
+    "storage_bucket": "klusapp-degroenem.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:809843829711:android:4ae2a7231fca91ecdc00ba",
+        "android_client_info": {
+          "package_name": "nl.handigerai.degroenem"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC9qtOeaoaqbZea6BgJsQIfgjFKcTzSduM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

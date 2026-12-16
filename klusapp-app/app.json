@@ -21,6 +21,7 @@
     },
     "android": {
       "package": "nl.handigerai.degroenem",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#1D1D1B",
         "foregroundImage": "./assets/android-icon-foreground.png",
