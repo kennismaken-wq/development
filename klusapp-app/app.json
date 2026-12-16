@@ -2,6 +2,7 @@
   "expo": {
     "name": "De Groene M",
     "slug": "klusapp-de-groene-m",
+    "owner": "handigerai-vof",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -60,7 +61,10 @@
       "toegestaneHosts": [
         "develop.handigerai.nl",
         "degroenem.handigerai.nl"
-      ]
+      ],
+      "eas": {
+        "projectId": "15fa2365-b38f-4117-8d16-85c9e895cb51"
+      }
     }
   }
 }
