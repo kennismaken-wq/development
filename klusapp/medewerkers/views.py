@@ -605,5 +605,5 @@ def wissel_terug(request):
     login(request, eigen, backend=BACKEND)
     messages.success(request, f"Je bent weer {eigen.naam}.")
     if _te_beheren(eigen).filter(pk=bekeken.pk).exists():
-        return redirect("medewerker_bewerken", pk=bekeken.pk)
+        return redirect("team_persoon", pk=bekeken.pk)
     return redirect("start")

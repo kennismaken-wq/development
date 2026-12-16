@@ -1618,7 +1618,7 @@ class MeekijkenTest(TestCase):
             self.assertContains(pagina, "Je zit in het account van <strong>Sam</strong>")
             self.assertContains(pagina, "<title>Als Sam · ")
         antwoord = self.client.post(reverse("wissel_terug"))
-        self.assertRedirects(antwoord, reverse("medewerker_bewerken", args=[self.sam.pk]))
+        self.assertRedirects(antwoord, reverse("team_persoon", args=[self.sam.pk]))
         self.assertNotContains(self.client.get(reverse("start")), 'class="meekijkbalk"')
 
     def test_logboek(self):
