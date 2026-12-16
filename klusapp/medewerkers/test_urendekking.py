@@ -216,7 +216,8 @@ class StartschermMistUrenTest(TestCase):
         for dag in (date(2026, 12, 1), date(2026, 12, 3)):
             Inzet.objects.create(medewerker=self.sam, klus=self.klus, datum=dag)
         antwoord = self.start()
-        self.assertContains(antwoord, "Je mist uren op 2 dagen")
+        self.assertContains(antwoord, "Je mist uren op 2 dagen. Vul ze direct in.")
+        self.assertContains(antwoord, 'class="maandwidget-mist"')
         self.assertContains(antwoord, reverse("mijn_uren") + "?dag=2026-12-01")
         rood = [cel["datum"] for week in antwoord.context["maandwidget"]["weken"] for cel in week if cel["mist"]]
         self.assertEqual(rood, [date(2026, 12, 1), date(2026, 12, 3)])
@@ -227,4 +228,5 @@ class StartschermMistUrenTest(TestCase):
                                begintijd=time(7), eindtijd=time(15))
         antwoord = self.start()
         self.assertNotContains(antwoord, "Je mist uren")
+        self.assertNotContains(antwoord, 'class="maandwidget-mist"')
         self.assertNotContains(antwoord, "heatvak tint-0 mist")

@@ -52,17 +52,6 @@
      maandoverzicht zelf ook dood was. Niet opnieuw afdekken zonder dat punt 3
      ergens anders staat.
   {% endcomment %}
-  {% if uren_missen %}
-    {% comment %} Buiten de maandwidget: die is zelf al één grote link. De knop
-       gaat naar de oudste dag zonder uren; zie medewerkers.views.start. {% endcomment %}
-    <div class="uren-missen" role="status">
-      <span class="uren-missen-tekst">
-        <strong>Je mist uren op {{ uren_missen.aantal }} dag{{ uren_missen.aantal|pluralize:"en" }}</strong>
-        <span>deze maand, rood in de kalender</span>
-      </span>
-      <a class="uren-missen-knop" href="{% url 'mijn_uren' %}?dag={{ uren_missen.eerste|date:'Y-m-d' }}">Vul je uren direct in</a>
-    </div>
-  {% endif %}
   {% include "uren/_maandwidget.html" %}
 
   {% comment %} Daarna waar je nu al middenin zit — je klussen — daarna pas de
