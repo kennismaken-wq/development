@@ -163,11 +163,26 @@ def start(request):
         .order_by("-toegevoegd_op")[:20]
     )
 
+    # Dagen deze maand waarop je op een klus stond en nog geen uren schreef
+    # (Thijmen, 16-12-2026): rood in de maandwidget, met een rode knop die
+    # meteen naar de oudste van die dagen gaat. Zelfde regel als Ons team en
+    # de urenherinnering (uren/bezetting.urendekking).
+    maandwidget = totalen.maand_heatmap(request.user, vandaag)
+    missend = bezetting.urendekking([request.user], vandaag, vanaf=vandaag.replace(day=1))[request.user.pk]["missend"]
+    missende_dagen = {datum for datum, _ in missend}
+    for week in maandwidget["weken"]:
+        for cel in week:
+            cel["mist"] = cel["datum"] in missende_dagen
+    uren_missen = (
+        {"aantal": len(missend), "eerste": min(missende_dagen)} if missend else None
+    )
+
     return render(
         request,
         "start.html",
         {
             "vandaag": vandaag,
+            "uren_missen": uren_missen,
             "installeerbalk": settings.INSTALLEERBALK,
             "onderdelen": _onderdelen_met_cijfers(request.user, vandaag, maandag, zondag, uren_stats),
             # TIJDELIJK: de opruimknop verschijnt alleen zolang er
@@ -182,7 +197,7 @@ def start(request):
             "wisselbaar": _wisselbaar() if request.user.kan_meekijken and settings.TESTFUNCTIES else [],
             "klussen_recent": klussen_recent,
             "uren_stats": uren_stats,
-            "maandwidget": totalen.maand_heatmap(request.user, vandaag),
+            "maandwidget": maandwidget,
             "recente_fotos": recente_fotos,
         },
     )

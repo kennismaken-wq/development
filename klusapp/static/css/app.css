@@ -3542,3 +3542,24 @@ body.meekijken::after{
 .geen-uren h3{ margin:.9rem 0 .45rem; font-size:13px; font-weight:600; color:#fff; }
 .geen-uren-keuzes{ display:flex; flex-wrap:wrap; gap:.4rem; }
 .geen-uren-keuzes .knop-stil{ padding:.45rem .9rem; font-size:13px; }
+
+/* Uren die missen op het startscherm (medewerkers.views.start): rode dagen
+   in de maandwidget en een balk met een rode knop erboven. */
+.heatvak.mist{ background:color-mix(in srgb, var(--rood) 75%, transparent); border-color:var(--rood); }
+.maandwidget-legenda .legenda-mist{ margin-left:.5rem; }
+.uren-missen{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.6rem 1rem;
+  margin:0 0 .8rem; padding:.75rem .8rem .75rem 1rem; border-radius:18px;
+  background:color-mix(in srgb, var(--rood) 16%, transparent);
+  border:1px solid color-mix(in srgb, var(--rood) 60%, transparent);
+}
+.uren-missen-tekst{ display:flex; flex-direction:column; gap:.1rem; min-width:0; }
+.uren-missen-tekst strong{ font-size:14px; color:#fff; }
+.uren-missen-tekst span{ font-size:12px; color:rgba(255,255,255,0.72); }
+.uren-missen-knop{
+  flex-shrink:0; padding:.6rem 1.1rem; border-radius:999px;
+  background:var(--rood); color:#fff; font-weight:600; font-size:14px; text-decoration:none;
+  box-shadow:0 2px 10px rgba(0,0,0,0.25);
+}
+@media (hover:hover){ .uren-missen-knop:hover{ filter:brightness(1.08); } }
+.uren-missen-knop:active{ transform:scale(.98); }

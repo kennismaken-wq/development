@@ -194,3 +194,37 @@ class GeenUrenNodigTest(TestCase):
         with patch("django.utils.timezone.localdate", return_value=VANDAAG):
             pagina = self.client.get(reverse("team_persoon", args=[self.sam.pk]))
         self.assertNotContains(pagina, "Geen uren nodig")
+
+
+class StartschermMistUrenTest(TestCase):
+    """Startscherm van de medewerker: dagen zonder uren rood, met een rode
+    knop naar de oudste daarvan (Thijmen, 16-12-2026)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = Medewerker.objects.create_user("sam", password="x", first_name="Sam")
+        cls.klus = Klus.objects.create(naam="Tuin Vermeer")
+
+    def start(self):
+        self.client.force_login(self.sam)
+        with patch("django.utils.timezone.localdate", return_value=VANDAAG):
+            return self.client.get(reverse("start"))
+
+    def test_rood_en_knop_naar_de_oudste_dag(self):
+        Uurblok.objects.create(medewerker=self.sam, klus=self.klus, datum=date(2026, 11, 2),
+                               begintijd=time(7), eindtijd=time(15))
+        for dag in (date(2026, 12, 1), date(2026, 12, 3)):
+            Inzet.objects.create(medewerker=self.sam, klus=self.klus, datum=dag)
+        antwoord = self.start()
+        self.assertContains(antwoord, "Je mist uren op 2 dagen")
+        self.assertContains(antwoord, reverse("mijn_uren") + "?dag=2026-12-01")
+        rood = [cel["datum"] for week in antwoord.context["maandwidget"]["weken"] for cel in week if cel["mist"]]
+        self.assertEqual(rood, [date(2026, 12, 1), date(2026, 12, 3)])
+
+    def test_alles_ingevuld_geen_balk(self):
+        Inzet.objects.create(medewerker=self.sam, klus=self.klus, datum=date(2026, 12, 1))
+        Uurblok.objects.create(medewerker=self.sam, klus=self.klus, datum=date(2026, 12, 1),
+                               begintijd=time(7), eindtijd=time(15))
+        antwoord = self.start()
+        self.assertNotContains(antwoord, "Je mist uren")
+        self.assertNotContains(antwoord, "heatvak tint-0 mist")

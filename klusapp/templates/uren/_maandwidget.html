@@ -35,8 +35,8 @@
     <div class="maandwidget-raster" aria-hidden="true">
       {% for week in maandwidget.weken %}
         {% for cel in week %}
-          <span class="heatvak tint-{{ cel.tint }}{% if not cel.in_maand %} buiten-maand{% endif %}{% if cel.is_vandaag %} vandaag{% endif %}"
-                title="{{ cel.datum|date:'j F' }} · {% if cel.uren %}{{ cel.uren }}{% else %}geen uren{% endif %}"></span>
+          <span class="heatvak tint-{{ cel.tint }}{% if not cel.in_maand %} buiten-maand{% endif %}{% if cel.is_vandaag %} vandaag{% endif %}{% if cel.mist %} mist{% endif %}"
+                title="{{ cel.datum|date:'j F' }} · {% if cel.mist %}ingepland, nog geen uren{% elif cel.uren %}{{ cel.uren }}{% else %}geen uren{% endif %}"></span>
         {% endfor %}
       {% endfor %}
     </div>
@@ -44,6 +44,7 @@
       <span>Minder</span>
       {% for tint in maandwidget.tinten %}<i class="heatvak tint-{{ tint }}"></i>{% endfor %}
       <span>Meer</span>
+      {% if uren_missen %}<i class="heatvak mist legenda-mist"></i><span>Mist</span>{% endif %}
     </div>
   </div>
 </a>
