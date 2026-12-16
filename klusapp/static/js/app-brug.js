@@ -50,11 +50,11 @@
         blok.hidden = true;
       }
     } else if (antwoord.status === "geweigerd") {
-      uitleg.textContent = "Meldingen staan uit. Zet ze aan bij Instellingen → De Groene M → Meldingen.";
+      uitleg.textContent = "Meldingen staan uit. Zet ze aan bij Instellingen → Vakwerk → Meldingen.";
       knop.hidden = true;
       blok.hidden = false;
     } else if (antwoord.status === "niet-beschikbaar") {
-      uitleg.textContent = "Meldingen werken nog niet in deze testversie van de app.";
+      uitleg.textContent = "Meldingen zijn op dit toestel nu niet beschikbaar. Probeer het later nog eens.";
       knop.hidden = true;
       blok.hidden = !gevraagd;
     } else {
