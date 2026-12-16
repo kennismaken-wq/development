@@ -1644,6 +1644,20 @@ class MeekijkenTest(TestCase):
         self.assertEqual(antwoord.status_code, 204)
         self.assertFalse(Abonnement.objects.exists())
 
+    @override_settings(PUSHMELDINGEN=True)
+    def test_app_toestel_blijft_van_de_eigenaar_tijdens_meekijken(self):
+        from pushberichten.models import AppToestel
+        token = "ExponentPushToken[abcdefghij123]"
+        AppToestel.objects.create(token=token, medewerker=self.maarten, platform="ios")
+        self.client.force_login(self.maarten)
+        self.client.post(reverse("wissel_naar", args=[self.sam.pk]))
+        self.client.post(
+            reverse("push_app_aanmelden"),
+            data='{"token": "%s", "platform": "ios"}' % token,
+            content_type="application/json",
+        )
+        self.assertEqual(AppToestel.objects.get(token=token).medewerker, self.maarten)
+
     def test_commando_zet_het_recht(self):
         uit = StringIO()
         call_command("meekijken", "els", stdout=uit)

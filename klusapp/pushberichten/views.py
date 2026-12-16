@@ -69,6 +69,9 @@ def app_aanmelden(request):
         return HttpResponseBadRequest("Onbekend toestel")
     if platform not in ("ios", "android"):
         platform = ""
+    if "gewisseld_van" in request.session:
+        # De eigenaar kijkt mee; zie aanmelden hierboven.
+        return HttpResponse(status=204)
     AppToestel.objects.update_or_create(
         token=token, defaults={"medewerker": request.user, "platform": platform}
     )
