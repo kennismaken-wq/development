@@ -1,4 +1,4 @@
-"""Lijst Medewerkers: dagen ingepland, dagen gelogd en welke ingeplande dagen
+"""Ons team (vroeger de lijst Medewerkers): dagen ingepland, dagen gelogd en welke ingeplande dagen
 nog uren missen (uren/bezetting.urendekking)."""
 from datetime import date, time
 from unittest.mock import patch
@@ -68,12 +68,49 @@ class UrendekkingTest(TestCase):
         self.assertEqual(d["sinds"], date(2026, 11, 1))
         self.assertEqual(d["missend"], [(date(2026, 11, 3), ["Tuin Vermeer"])])
 
-    def test_lijst_toont_het(self):
+    def test_ons_team_toont_deze_maand_onder_de_foto(self):
         self.uren(date(2026, 11, 30))
+        self.plan(date(2026, 11, 27))  # vorige maand: telt hier niet
         self.plan(date(2026, 12, 1))
+        self.plan(date(2026, 12, 2))
+        self.uren(date(2026, 12, 2))
         self.client.force_login(self.maarten)
         with patch("django.utils.timezone.localdate", return_value=VANDAAG):
-            antwoord = self.client.get(reverse("medewerkers"))
-        self.assertContains(antwoord, "<strong>1</strong> dag ingepland", html=False)
-        self.assertContains(antwoord, "1 zonder uren")
-        self.assertContains(antwoord, "di 1 dec 2026")
+            antwoord = self.client.get(reverse("team"))
+        self.assertContains(antwoord, "<strong>1</strong> / 2 dagen", html=False)
+        self.assertContains(antwoord, "1 mist")
+        self.assertContains(antwoord, "Nieuwe medewerker")
+
+    def test_medewerker_ziet_geen_stand(self):
+        self.plan(date(2026, 12, 1))
+        self.uren(date(2026, 11, 30))
+        self.client.force_login(self.sam)
+        with patch("django.utils.timezone.localdate", return_value=VANDAAG):
+            antwoord = self.client.get(reverse("team"))
+            persoon = self.client.get(reverse("team_persoon", args=[self.sam.pk]))
+        self.assertNotContains(antwoord, "teamtegel-dekking")
+        self.assertNotContains(antwoord, "Nieuwe medewerker")
+        self.assertNotContains(persoon, "Ontbreekt nog")
+
+    def test_persoon_toont_wat_ontbreekt_en_van_eerder(self):
+        self.uren(date(2026, 11, 2))
+        self.plan(date(2026, 11, 27))
+        self.plan(date(2026, 12, 1))
+        Medewerker.objects.filter(pk=self.maarten.pk).update(mag_meekijken=True)
+        self.client.force_login(Medewerker.objects.get(pk=self.maarten.pk))
+        with patch("django.utils.timezone.localdate", return_value=VANDAAG):
+            antwoord = self.client.get(reverse("team_persoon", args=[self.sam.pk]))
+        self.assertContains(antwoord, "Ontbreekt nog")
+        self.assertContains(antwoord, "di 1 dec")
+        self.assertContains(antwoord, "Van eerder nog 1 dag zonder uren")
+        self.assertContains(antwoord, "vr 27 nov 2026")
+        self.assertContains(antwoord, "Kijk mee als Sam om ze in te vullen")
+        # Met iets dat mist opent de pagina meteen op Klussen.
+        self.assertContains(antwoord, 'class="tabblad actief" data-tab="klussen"')
+
+    def test_deze_maand_met_vanaf(self):
+        self.uren(date(2026, 11, 2))
+        self.plan(date(2026, 11, 27))
+        self.plan(date(2026, 12, 1))
+        d = urendekking([self.sam], VANDAAG, vanaf=date(2026, 12, 1))[self.sam.pk]
+        self.assertEqual((d["sinds"], d["ingepland"], d["ingevuld"]), (date(2026, 12, 1), 1, 0))

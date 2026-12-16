@@ -6,7 +6,17 @@
   {% comment %} Iedereen ziet deze wand. Eerst de foto's; naam en functie staan
      erop, de rest (mobiel, verjaardag, foto's, klussen) staat op het
      informatiescherm achter de foto. Adres en noodcontact staan alleen op de
-     persoonskaart bij Medewerkers, voor de eigenaar. {% endcomment %}
+     persoonskaart, voor de eigenaar.
+
+     Sinds 16-12-2026 ook het scherm Medewerkers: de eigenaar ziet onder
+     elke foto hoeveel ingeplande dagen deze maand al uren hebben, en voegt
+     hier nieuwe mensen toe. {% endcomment %}
+  {% if user.is_eigenaar %}
+    <p class="team-acties">
+      <a class="knop" href="{% url 'medewerker_nieuw' %}">Nieuwe medewerker</a>
+      <span class="uitleg">Onder elke foto: ingeplande dagen deze maand met uren, tot en met gisteren.</span>
+    </p>
+  {% endif %}
   {% if vast %}
     <ul class="teamwand">
       {% for mw in vast %}{% include "team/_teamtegel.html" %}{% endfor %}

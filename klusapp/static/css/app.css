@@ -3491,3 +3491,42 @@ body.meekijken::after{
 }
 .meekijkterug:hover{ filter:brightness(1.3); }
 .meekijkblok .knop{ margin-top:.2rem; }
+
+/* ══════════ ONS TEAM VOOR DE EIGENAAR ══════════
+   Medewerkers is opgegaan in Ons team (16-12-2026). Onder elke foto een
+   strookje met de uren van deze maand; op de persoonspagina, bij Klussen,
+   de dagen die nog missen. Rood als er iets mist, zoals .mw-mist. */
+.team-acties{ display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; margin:0 0 1.1rem; }
+.team-acties .knop{ width:auto; padding-left:1.2rem; padding-right:1.2rem; }
+.team-acties .uitleg{ margin:0; font-size:12px; flex:1; min-width:12rem; }
+.teamwand li{ display:flex; flex-direction:column; }
+.teamtegel-dekking{
+  display:flex; align-items:center; justify-content:space-between; gap:.4rem;
+  margin-top:.35rem; padding:.35rem .6rem; border-radius:10px;
+  font-size:11.5px; text-decoration:none; color:rgba(255,255,255,0.75);
+  background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12);
+}
+.teamtegel-dekking strong{ color:#fff; font-variant-numeric:tabular-nums; }
+.teamtegel-dekking .stand{ color:var(--hi); font-weight:600; }
+.teamtegel-dekking.mist{ border-color:color-mix(in srgb, var(--rood) 55%, transparent); }
+.teamtegel-dekking.mist .stand{ color:var(--rood); }
+.teamtegel-dekking.leeg{ opacity:.6; }
+.tab-mist{
+  display:inline-flex; align-items:center; justify-content:center; min-width:1.25rem; height:1.25rem;
+  padding:0 .3rem; margin-left:.15rem; border-radius:999px;
+  background:var(--rood); color:#fff; font-size:11px; font-weight:700;
+}
+.ontbreekt{
+  margin:0 0 1rem; padding:.8rem 0 .5rem; border-radius:16px;
+  border:1px solid color-mix(in srgb, var(--rood) 45%, transparent); background:rgba(255,255,255,0.04);
+  font-size:13px; color:rgba(255,255,255,0.78);
+}
+.ontbreekt.compleet{ border-color:rgba(255,255,255,0.12); }
+.ontbreekt h3{
+  display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.2rem .8rem;
+  margin:0 1rem .5rem; font-size:15px; color:#fff;
+}
+.ontbreekt.compleet h3{ color:var(--hi); margin-bottom:.2rem; }
+.ontbreekt-tal{ font-size:12px; font-weight:400; color:rgba(255,255,255,0.65); }
+.ontbreekt-eerder summary{ cursor:pointer; padding:.4rem 1rem; font-size:12px; color:rgba(255,255,255,0.7); }
+.ontbreekt form{ margin:.4rem 1rem .2rem; }

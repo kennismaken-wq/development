@@ -54,8 +54,7 @@ PROFIEL_TEGELS = [
     # Statistieken (fase 2): het jaar in cijfers, alleen voor de eigenaar.
     {"titel": "Cijfers", "icoon": "cijfers", "url_naam": "cijfers", "rollen": ["eigenaar"]},
     {"titel": "Urenexport", "icoon": "export", "url_naam": "urenexport", "rollen": ["eigenaar"]},
-    # Niet in de balk: je mensen beheer je af en toe, niet dagelijks.
-    {"titel": "Medewerkers", "icoon": "medewerkers", "url_naam": "medewerkers", "rollen": ["eigenaar"]},
+    # Medewerkers is sinds 16-12-2026 opgegaan in Ons team (team/views.py).
     # Geen tegel voor /beheer/ (sinds 29-09-2026): het Django-beheerscherm is
     # voor HandigerAI, niet voor Maarten. Het adres werkt nog wel; zie de
     # opmerking bij Medewerker.save().

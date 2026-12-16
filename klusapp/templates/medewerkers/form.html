@@ -1,7 +1,7 @@
 {% extends "basis.html" %}
 {% block titel %}{% if nieuw %}Nieuwe medewerker{% else %}{{ medewerker.naam }}{% endif %}{% endblock %}
 {% block kop %}{% if nieuw %}Nieuwe medewerker{% else %}{{ medewerker.naam }}{% endif %}{% endblock %}
-{% block sub %}<a href="{% url 'medewerkers' %}" style="color:rgba(255,255,255,0.6)">‹ Medewerkers</a>{% endblock %}
+{% block sub %}{% if nieuw %}<a href="{% url 'team' %}" style="color:rgba(255,255,255,0.6)">‹ Ons team</a>{% else %}<a href="{% url 'team_persoon' medewerker.pk %}" style="color:rgba(255,255,255,0.6)">‹ {{ medewerker.first_name|default:medewerker.naam }} op Ons team</a>{% endif %}{% endblock %}
 {% block inhoud %}
   {% comment %} Zelfde weergave als Mijn profiel (medewerkers/_gegevens.html):
      eerst op slot, "Gegevens wijzigen" zet de velden open. Een nieuwe
@@ -12,7 +12,7 @@
      medewerker kies je een tijdelijk wachtwoord, anders kan hij niet
      inloggen. {% endcomment %}
   {% if nieuw %}
-    {% url 'medewerkers' as annuleren %}
+    {% url 'team' as annuleren %}
     {% include "medewerkers/_gegevens.html" with persoon=formulier.instance annuleren_url=annuleren opslaan_tekst="Medewerker toevoegen" %}
     <p class="uitleg">
       Het wachtwoord is tijdelijk: geef het door en laat het daarna wijzigen.
@@ -41,6 +41,15 @@
           {% if medewerker.uit_dienst_sinds %}Weer in dienst nemen{% else %}Uit dienst zetten{% endif %}
         </button>
       </form>
+      {% if medewerker.uit_dienst_sinds %}
+        {% comment %} Stond als prullenbak in de lijst Uit dienst bij Medewerkers;
+           die lijst is opgegaan in Ons team (16-12-2026). {% endcomment %}
+        <form method="post" action="{% url 'medewerker_verwijderen' medewerker.pk %}" class="verwijder"
+              onsubmit="return confirm('{{ medewerker.naam|escapejs }} definitief verwijderen? Ook alle uren en aanwezigheid gaan weg. Foto\'s en documenten blijven staan. Dit kan niet ongedaan worden.');">
+          {% csrf_token %}
+          <button type="submit">Definitief verwijderen</button>
+        </form>
+      {% endif %}
     {% endif %}
   {% endif %}
 {% endblock %}

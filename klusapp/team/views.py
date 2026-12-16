@@ -12,12 +12,14 @@ from datetime import date
 from django.contrib.auth.decorators import login_required
 from django.db.models import Min, Sum
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 
 from klussen.models import Bijlage
 from klussen.views import _fotos_tot
 from medewerkers.models import Medewerker
 from spel.models import BesteScore
 from spel.scorebord import ranglijst
+from uren import bezetting
 from uren.kalender import als_uren
 from uren.models import Uurblok
 from uren.totalen import DUUR_IN_MINUTEN
@@ -38,6 +40,13 @@ def team(request):
     # die mensen horen hier juist wel, als Legend.
     mensen = list(Medewerker.objects.select_related("beste_score"))
     in_dienst = [m for m in mensen if m.is_active and not m.uit_dienst_sinds]
+    # Sinds 16-12-2026 is dit ook het scherm Medewerkers: de eigenaar ziet
+    # onder elke foto hoeveel ingeplande dagen deze maand al uren hebben.
+    if request.user.is_eigenaar:
+        vandaag = timezone.localdate()
+        dekking = bezetting.urendekking(in_dienst, vandaag, vanaf=vandaag.replace(day=1))
+        for m in in_dienst:
+            m.dekking = dekking[m.pk]
     return render(
         request,
         "team/lijst.html",
@@ -112,6 +121,19 @@ def persoon(request, pk):
     )
     foto_posts, meer_url = _fotos_tot(request, fotos)
 
+    # Voor de eigenaar: welke dagen deze maand nog uren missen, en welke van
+    # eerder nog openstaan (uren/bezetting.urendekking).
+    dekking = eerder = None
+    meekijkbaar = False
+    if request.user.is_eigenaar and persoon.is_active and not persoon.uit_dienst_sinds:
+        from medewerkers.views import _wisselbaar
+
+        vandaag = timezone.localdate()
+        dekking = bezetting.urendekking([persoon], vandaag, vanaf=vandaag.replace(day=1))[persoon.pk]
+        alles = bezetting.urendekking([persoon], vandaag)[persoon.pk]
+        eerder = [paar for paar in alles["missend"] if paar not in dekking["missend"]]
+        meekijkbaar = request.user.kan_meekijken and _wisselbaar().filter(pk=persoon.pk).exists()
+
     return render(
         request,
         "team/persoon.html",
@@ -128,5 +150,8 @@ def persoon(request, pk):
             "meer_url": meer_url,
             "aantal_fotos": fotos.count(),
             "terug": request.get_full_path(),
+            "dekking": dekking,
+            "eerder": eerder,
+            "meekijkbaar": meekijkbaar,
         },
     )

@@ -358,14 +358,9 @@ class MedewerkersBeherenTest(TestCase):
 
 
 
-    def test_volgorde_eerst_eigenaars_dan_op_voornaam(self):
-        Medewerker.objects.create_user("zoe", password="x", first_name="Zoë", rol=Medewerker.Rol.EIGENAAR)
-        Medewerker.objects.create_user("anna", password="x", first_name="anna")
-        Medewerker.objects.create_user("bram", password="x", first_name="Bram")
-        namen = [mw.first_name for mw in self.client.get(reverse("medewerkers")).context["in_dienst"]]
-        # Maarten is eigenaar en Sam medewerker (zie setUp); "anna" met kleine
-        # letter hoort gewoon tussen de rest, niet er los voor of achter.
-        self.assertEqual(namen, ["Maarten", "Zoë", "anna", "Bram", "Sam"])
+    def test_oude_lijst_gaat_naar_ons_team(self):
+        # Medewerkers is opgegaan in Ons team (16-12-2026).
+        self.assertRedirects(self.client.get(reverse("medewerkers")), reverse("team"))
 
 
 class StarttegelsTest(TestCase):
@@ -392,7 +387,8 @@ class StarttegelsTest(TestCase):
         # erbij (zie templates/start.html); alleen de titel is nog te checken.
         self.client.force_login(self.eigenaar)
         html = self.client.get(reverse("start")).content.decode()
-        self.assertIn("Medewerkers", html)
+        self.assertIn("Ons team", html)
+        self.assertNotIn(f'href="{reverse("medewerkers")}"', html)
 
     def test_vereist_inloggen(self):
         antwoord = self.client.get(reverse("start"))
@@ -661,8 +657,9 @@ class ProfielfotoTest(TestCase):
             "maarten", password="x", first_name="Maarten", rol=Medewerker.Rol.EIGENAAR
         )
         self.client.force_login(baas)
-        for adres in ("/planbord/", "/aanwezigheid/", reverse("medewerkers")):
+        for adres in ("/planbord/", "/aanwezigheid/"):
             self.assertIn('<img class="bolfoto"', self.client.get(adres).content.decode(), adres)
+        self.assertContains(self.client.get(reverse("team")), "profielfotos/")
 
     def test_geen_bestandsknop_tussen_de_gegevens(self):
         # De foto wissel je via het pennetje op de foto, niet via een
@@ -1134,7 +1131,7 @@ class VerborgenBeheerderTest(TestCase):
 
     def test_staat_niet_in_lijsten_of_tellingen(self):
         self.client.force_login(self.maarten)
-        for adres in (reverse("medewerkers"), reverse("aanwezigheid"), reverse("planbord")):
+        for adres in (reverse("team"), reverse("aanwezigheid"), reverse("planbord")):
             html = self.client.get(adres).content.decode()
             self.assertIn("Sam", html, adres)
             self.assertNotIn("HandigerAI", html, adres)
@@ -1386,10 +1383,13 @@ class MedewerkerVerwijderenTest(TestCase):
         self.assertEqual(self.client.post(reverse("medewerker_verwijderen", args=[self.sam.pk])).status_code, 404)
         self.assertTrue(Medewerker.alle.filter(pk=self.sam.pk).exists())
 
-    def test_prullenbak_alleen_bij_uit_dienst(self):
-        html = self.client.get(reverse("medewerkers")).content.decode()
-        self.assertIn(reverse("medewerker_verwijderen", args=[self.sam.pk]), html)
-        self.assertNotIn(reverse("medewerker_verwijderen", args=[self.eigenaar.pk]), html)
+    def test_verwijderknop_alleen_bij_uit_dienst(self):
+        verwijderen = reverse("medewerker_verwijderen", args=[self.sam.pk])
+        self.assertContains(self.client.get(reverse("medewerker_bewerken", args=[self.sam.pk])), verwijderen)
+        Medewerker.objects.filter(pk=self.sam.pk).update(uit_dienst_sinds=None, is_active=True)
+        self.assertNotContains(self.client.get(reverse("medewerker_bewerken", args=[self.sam.pk])), verwijderen)
+        eigen = reverse("medewerker_bewerken", args=[self.eigenaar.pk])
+        self.assertNotContains(self.client.get(eigen), reverse("medewerker_verwijderen", args=[self.eigenaar.pk]))
 
 
 class AppOpBeginschermTest(TestCase):

@@ -37,27 +37,63 @@
       <p class="regel"><span class="lbl">In dienst</span>{% if persoon.in_dienst_sinds %}sinds {{ persoon.in_dienst_sinds|date:"j F Y" }}{% endif %}{% if persoon.uit_dienst_sinds %}{% if persoon.in_dienst_sinds %} · {% endif %}tot {{ persoon.uit_dienst_sinds|date:"j F Y" }}{% endif %}</p>
     {% endif %}
     {% if user.is_eigenaar %}
-      <p class="regel"><a href="{% url 'medewerker_bewerken' persoon.pk %}">Gegevens aanvullen of wijzigen ›</a></p>
+      <p class="regel"><a href="{% url 'medewerker_bewerken' persoon.pk %}">Gegevens, rol en uit dienst ›</a></p>
     {% endif %}
   </div>
 
   <div class="tabbladen">
     <div class="tabbladen-kop">
-      <button type="button" class="tabblad actief" data-tab="media">
+      <button type="button" class="tabblad{% if not dekking.missend %} actief{% endif %}" data-tab="media">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{{ "fotos"|pictogram }}</svg>
         Media{% if aantal_fotos %} · {{ aantal_fotos }}{% endif %}
       </button>
-      <button type="button" class="tabblad" data-tab="klussen">
+      <button type="button" class="tabblad{% if dekking.missend %} actief{% endif %}" data-tab="klussen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{{ "klussen"|pictogram }}</svg>
         Klussen{% if klussen %} · {{ klussen|length }}{% endif %}
+        {% if dekking.missend %}<span class="tab-mist" aria-label="{{ dekking.missend|length }} dagen zonder uren">{{ dekking.missend|length }}</span>{% endif %}
       </button>
     </div>
 
-    <div class="tabblad-paneel" data-tab="media">
+    <div class="tabblad-paneel" data-tab="media"{% if dekking.missend %} hidden{% endif %}>
       {% include "klussen/_fotoraster.html" with toon_klus=True zonder_upload=True %}
     </div>
 
-    <div class="tabblad-paneel" data-tab="klussen" hidden>
+    <div class="tabblad-paneel" data-tab="klussen"{% if not dekking.missend %} hidden{% endif %}>
+      {% if dekking %}
+        {% comment %} Alleen voor de eigenaar (team.views.persoon): dagen op de
+           werkplanning op een klus, zonder uren. Deze maand tot en met
+           gisteren; wat daarvoor nog openstaat klapt eronder open. {% endcomment %}
+        <section class="ontbreekt{% if not dekking.missend %} compleet{% endif %}">
+          <h3>
+            {% if dekking.missend %}Ontbreekt nog{% else %}Uren deze maand compleet{% endif %}
+            <span class="ontbreekt-tal">{{ dekking.ingevuld }} van {{ dekking.ingepland }} ingeplande dag{{ dekking.ingepland|pluralize:"en" }} ingevuld</span>
+          </h3>
+          {% if dekking.missend %}
+            <ul class="mw-missend">
+              {% for datum, namen in dekking.missend %}
+                <li><span class="wanneer">{{ datum|date:"D j b" }}</span><span class="waar">{{ namen|join:", " }}</span></li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          {% if eerder %}
+            <details class="ontbreekt-eerder">
+              <summary>Van eerder nog {{ eerder|length }} dag{{ eerder|length|pluralize:"en" }} zonder uren</summary>
+              <ul class="mw-missend">
+                {% for datum, namen in eerder %}
+                  <li><span class="wanneer">{{ datum|date:"D j b Y" }}</span><span class="waar">{{ namen|join:", " }}</span></li>
+                {% endfor %}
+              </ul>
+            </details>
+          {% endif %}
+          {% if meekijkbaar and dekking.missend or meekijkbaar and eerder %}
+            <form method="post" action="{% url 'wissel_naar' persoon.pk %}"
+                  onsubmit="return confirm('Je gaat de app gebruiken als {{ persoon.first_name|default:persoon.naam|escapejs }}. Wat je daar doet, staat op zijn naam. Verder?');">
+              {% csrf_token %}
+              <button type="submit" class="knop-stil">Kijk mee als {{ persoon.first_name|default:persoon.naam }} om ze in te vullen</button>
+            </form>
+          {% endif %}
+        </section>
+      {% endif %}
       {% if klussen %}
         <ul class="urenlijst teamklussen">
           {% for rij in klussen %}

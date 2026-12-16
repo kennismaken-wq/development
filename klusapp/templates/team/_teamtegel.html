@@ -15,4 +15,18 @@
     </span>
     {% if mw.beste_score and not legend %}<span class="teamtegel-score" title="Beste score in De Groene Sprong" aria-label="Beste score in De Groene Sprong: {{ mw.beste_score.punten }} punten">{{ mw.beste_score.punten }} pt</span>{% endif %}
   </a>
+  {% comment %} Alleen voor de eigenaar (team.views.team): ingeplande dagen
+     deze maand met uren, tegenover alle ingeplande dagen. {% endcomment %}
+  {% with d=mw.dekking %}
+    {% if d %}
+      <a href="{% url 'team_persoon' mw.pk %}" class="teamtegel-dekking{% if d.missend %} mist{% elif not d.ingepland %} leeg{% endif %}">
+        {% if d.ingepland %}
+          <span class="tal"><strong>{{ d.ingevuld }}</strong> / {{ d.ingepland }} dagen</span>
+          {% if d.missend %}<span class="stand">{{ d.missend|length }} mis{{ d.missend|length|pluralize:"t,sen" }}</span>{% else %}<span class="stand">compleet</span>{% endif %}
+        {% else %}
+          <span class="tal">Nog niet ingepland</span>
+        {% endif %}
+      </a>
+    {% endif %}
+  {% endwith %}
 </li>

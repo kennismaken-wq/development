@@ -70,7 +70,7 @@ def _onderdelen_met_cijfers(gebruiker, vandaag, maandag, zondag, uren):
             .distinct()
             .count()
         )
-        info["medewerkers"] = f"{in_dienst} in dienst"
+        info["team"] = f"{in_dienst} in dienst"
         info["aanwezigheid"] = f"{aanwezig} van {ingeroosterd} aanwezig"
         info["urenexport"] = f"{vandaag:%B}".lower()
         info["cijfers"] = f"het jaar {vandaag.year}"
@@ -341,21 +341,10 @@ def _te_beheren(gebruiker):
 
 @alleen_eigenaar
 def medewerker_lijst(request):
-    mensen = _te_beheren(request.user)
-    in_dienst = list(mensen.filter(uit_dienst_sinds__isnull=True))
-    # Per persoon: dagen ingepland, dagen gelogd, en welke ingeplande dagen
-    # nog uren missen (uitklapbaar). De som staat in uren/bezetting.py.
-    dekking = bezetting.urendekking(in_dienst, timezone.localdate())
-    for mw in in_dienst:
-        mw.dekking = dekking[mw.pk]
-    return render(
-        request,
-        "medewerkers/lijst.html",
-        {
-            "in_dienst": in_dienst,
-            "uit_dienst": mensen.filter(uit_dienst_sinds__isnull=False),
-        },
-    )
+    """Medewerkers is opgegaan in Ons team (16-12-2026): daar staat onder
+    elke foto de urenstand en op de pagina van de persoon wat er mist. Het
+    oude adres blijft werken voor bladwijzers."""
+    return redirect("team")
 
 
 @alleen_eigenaar
@@ -374,14 +363,14 @@ def medewerker_nieuw(request):
                 formulier.add_error("username", "Er bestaat al een gebruiker met deze gebruikersnaam.")
         if medewerker and not medewerker.is_active:
             messages.success(request, f"{medewerker.naam} staat bij de Legends op Ons team.")
-            return redirect("medewerkers")
+            return redirect("team")
         if medewerker:
             messages.success(
                 request,
                 f"{medewerker.naam} kan inloggen met gebruikersnaam “{medewerker.username}” "
                 "en het wachtwoord dat je net hebt gekozen.",
             )
-            return redirect("medewerkers")
+            return redirect("team")
     else:
         formulier = NieuweMedewerkerForm(initial={"in_dienst_sinds": timezone.localdate()})
     return render(
@@ -452,10 +441,10 @@ def medewerker_dienst(request, pk):
     """
     medewerker = get_object_or_404(_te_beheren(request.user), pk=pk)
     if request.method != "POST":
-        return redirect("medewerkers")
+        return redirect("team")
     if medewerker.pk == request.user.pk:
         messages.error(request, "Je kunt jezelf niet uit dienst zetten.")
-        return redirect("medewerkers")
+        return redirect("team")
 
     if medewerker.uit_dienst_sinds:
         medewerker.uit_dienst_sinds = None
@@ -467,7 +456,7 @@ def medewerker_dienst(request, pk):
         bericht = f"{medewerker.naam} staat uit dienst. De uren en foto's blijven bewaard."
     medewerker.save()
     messages.success(request, bericht)
-    return redirect("medewerkers")
+    return redirect("team")
 
 
 @alleen_eigenaar
@@ -487,10 +476,10 @@ def medewerker_verwijderen(request, pk):
     medewerker = get_object_or_404(_te_beheren(request.user), pk=pk)
     if medewerker.pk == request.user.pk:
         messages.error(request, "Je kunt jezelf niet verwijderen.")
-        return redirect("medewerkers")
+        return redirect("team")
     if not medewerker.uit_dienst_sinds:
         messages.error(request, f"Zet {medewerker.naam} eerst uit dienst.")
-        return redirect("medewerkers")
+        return redirect("team")
 
     with transaction.atomic():
         alleen_voor_hem = Bijlage.objects.filter(zichtbaar_voor=medewerker).annotate(
@@ -509,7 +498,7 @@ def medewerker_verwijderen(request, pk):
         request,
         f"{naam} is verwijderd, met {uren} uurblok{'' if uren == 1 else 'ken'}. Foto's en documenten blijven staan.",
     )
-    return redirect("medewerkers")
+    return redirect("team")
 
 
 @alleen_eigenaar

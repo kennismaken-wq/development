@@ -233,7 +233,7 @@ def ingepland_zonder_uren(van, tot, vandaag):
     return ingepland - geschreven
 
 
-def urendekking(medewerkers, vandaag):
+def urendekking(medewerkers, vandaag, vanaf=None):
     """Per medewerker: hoeveel dagen hij op een klus ingepland stond, op
     hoeveel dagen hij uren schreef, en welke ingeplande dagen nog geen uren
     hebben. Voor de lijst Medewerkers (Thijmen, 04-12-2026).
@@ -248,7 +248,10 @@ def urendekking(medewerkers, vandaag):
     dagen konden nooit uren in de app hebben. Een vrije feestdag telt niet,
     net als in de werkplanning (rooster): daar staat niemand op een klus.
     Uren op een dag zonder planning tellen wel als gelogd, maar maken geen
-    ingeplande dag goed die mist."""
+    ingeplande dag goed die mist.
+
+    Met `vanaf` telt het pas vanaf die dag, zoals "deze maand" onder de
+    foto's op Ons team (Thijmen, 16-12-2026)."""
     tot = vandaag - timedelta(days=1)
     eerste = (
         Uurblok.objects.filter(medewerker__verborgen=False).order_by("datum").values_list("datum", flat=True).first()
@@ -256,7 +259,7 @@ def urendekking(medewerkers, vandaag):
     uitkomst = {}
     if eerste is None or tot < eerste:
         for m in medewerkers:
-            uitkomst[m.pk] = {"sinds": None, "ingepland": 0, "gelogd": 0, "missend": []}
+            uitkomst[m.pk] = {"sinds": None, "ingepland": 0, "gelogd": 0, "ingevuld": 0, "missend": []}
         return uitkomst
 
     vrij = feestdagen_tussen(eerste, tot)
@@ -277,7 +280,7 @@ def urendekking(medewerkers, vandaag):
         gelogd.setdefault(medewerker_id, set()).add(datum)
 
     for m in medewerkers:
-        sinds = max(eerste, m.in_dienst_sinds) if m.in_dienst_sinds else eerste
+        sinds = max(d for d in (eerste, m.in_dienst_sinds, vanaf) if d)
         eind = min(tot, m.uit_dienst_sinds - timedelta(days=1)) if m.uit_dienst_sinds else tot
         dagen = {d: k for d, k in ingepland.get(m.pk, {}).items() if sinds <= d <= eind}
         geschreven = {d for d in gelogd.get(m.pk, set()) if sinds <= d <= eind}
@@ -285,6 +288,9 @@ def urendekking(medewerkers, vandaag):
             "sinds": sinds,
             "ingepland": len(dagen),
             "gelogd": len(geschreven),
+            # Ingeplande dagen die al uren hebben; gelogd telt ook uren op
+            # een dag zonder planning, dus dat kan meer zijn dan ingepland.
+            "ingevuld": len([d for d in dagen if d in geschreven]),
             "missend": sorted(
                 ((d, k) for d, k in dagen.items() if d not in geschreven), key=lambda paar: paar[0], reverse=True
             ),
