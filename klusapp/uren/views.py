@@ -1208,10 +1208,8 @@ def _planning_opslaan(request):
         for klus in nieuwe:
             Inzet.objects.get_or_create(medewerker=medewerker, datum=datum, klus=klus)
         # Op een klus gezet op een dag dat hij volgens rooster vrij is (een
-        # zaterdag, een oproepkracht): dan is hij er dus wél. Op een werkdag
-        # die nog niet is ingevuld hoeft dat niet: daar telt een klus al als
-        # aanwezig (bezetting.rooster), en gaat de klus eraf, dan staat de
-        # dag weer op "nog niet ingevuld".
+        # zaterdag, een oproepkracht): dan is hij er dus wél. Op een vaste
+        # werkdag hoeft dat niet: daar is hij volgens rooster al aanwezig.
         if klussen and registratie is None:
             if bezetting.cel(medewerker, datum, feestdag=vrij.get(datum, "")).stand == bezetting.VRIJ:
                 Aanwezigheid.objects.update_or_create(

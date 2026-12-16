@@ -478,8 +478,8 @@ def aanwezigheid(argumenten):
         "van": van.isoformat(),
         "tot": tot.isoformat(),
         "uitleg": (
-            "stand: aanwezig (zo gezet of ingepland op een klus), afwezig (vakantie, ziek, vrij, "
-            "feestdag), onbekend (werkdag volgens rooster, nog niets ingevuld). Dagen waarop iemand "
+            "stand: aanwezig (vaste werkdag volgens rooster, zo gezet of ingepland op een klus), "
+            "afwezig (vakantie, ziek, vrij, feestdag). Dagen waarop iemand "
             "volgens rooster niet werkt of niet in dienst is, staan er niet bij."
         ),
         "medewerkers": uitkomst,

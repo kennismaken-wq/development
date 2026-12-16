@@ -529,9 +529,9 @@ een rooster als vervanger van Maartens Excel "Werkplanning": altijd het hele jaa
 --dag, in werkplanning.js), zonder herladen.
 mensen als rijen, ma–zo als kolommen, bovenaan per dag hoeveel man er is.
 Rekenwerk in `uren/bezetting.py`: geen `Aanwezigheid`-rij betekent op een werkdag
-volgens rooster (`Medewerker.vaste_werkdagen`, feestdagen vrij) "nog niet ingevuld" —
-sinds 03-10-2026 niet meer vanzelf aanwezig; ingepland op een klus telt wel als
-aanwezig. Een rij is wat er is gezet, met `reden` en `opmerking`. `Dagnotitie` is één regel per dag voor iedereen. Alleen de
+volgens rooster (`Medewerker.vaste_werkdagen`, feestdagen vrij) vanzelf aanwezig, zodat je
+alleen de afwezigheid invult (weer zo sinds 16-12-2026; van 03-10 tot dan stond zo'n dag op
+"nog niet ingevuld"). Wie geen vaste dagen heeft, zet je zelf op aanwezig. Een rij is wat er is gezet, met `reden` en `opmerking`. `Dagnotitie` is één regel per dag voor iedereen. Alleen de
 eigenaar — Maarten wil niet dat de medewerkers dit zien (gesprek 01-10-2026).
 Selecteren als in Excel (klik, slepen, shift-klik, naam, dag) in
 `static/js/werkplanning.js`. Per cel kies je ook de klus(sen) waar iemand die
