@@ -1,4 +1,4 @@
-# De Groene M als app (Expo-schil)
+﻿# Vakwerk: de klusapp als app (Expo-schil)
 
 De klusapp als app voor iPhone en Android. Dit is een **schil om de website**:
 de Django-app in `../klusapp/` blijft de enige plek waar functies worden
@@ -62,5 +62,5 @@ zijn het Apple-account en een Expo-account nodig.
 - Iconen en het opstartbeeld in `assets/` zijn gemaakt uit
   `../klusapp/static/img/logo-de-groene-m-licht.png`. Voor de winkels is een
   logo in hogere resolutie beter.
-- Bundle-id en package: `nl.handigerai.degroenem`. Die zijn na de eerste
+- Bundle-id en package: `nl.handigerai.vakwerk`. Die zijn na de eerste
   publicatie niet meer te veranderen.

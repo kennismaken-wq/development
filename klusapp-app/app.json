@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "De Groene M",
+    "name": "Vakwerk",
     "slug": "klusapp-de-groene-m",
     "owner": "handigerai-vof",
     "version": "1.0.0",
@@ -9,18 +9,19 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#1D1D1B",
     "ios": {
-      "bundleIdentifier": "nl.handigerai.degroenem",
+      "bundleIdentifier": "nl.handigerai.vakwerk",
       "supportsTablet": false,
       "infoPlist": {
         "NSCameraUsageDescription": "Om foto's te maken voor klussen en de chat.",
         "NSPhotoLibraryUsageDescription": "Om foto's uit je fotobibliotheek toe te voegen aan klussen en de chat.",
         "NSMicrophoneUsageDescription": "Om je uren en berichten in te spreken.",
+        "NSSpeechRecognitionUsageDescription": "Om wat je inspreekt om te zetten in tekst voor je uren en berichten.",
         "NSMotionUsageDescription": "Om de game met het kantelen van je telefoon te besturen.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "nl.handigerai.degroenem",
+      "package": "nl.handigerai.vakwerk",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#1D1D1B",
