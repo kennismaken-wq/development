@@ -11,17 +11,20 @@ from datetime import date
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Min, Sum
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 from django.utils import timezone
 
 from klussen.models import Bijlage
 from klussen.views import _fotos_tot
 from medewerkers.models import Medewerker
+from medewerkers.rechten import alleen_eigenaar
 from spel.models import BesteScore
 from spel.scorebord import ranglijst
 from uren import bezetting
 from uren.kalender import als_uren
-from uren.models import Uurblok
+from uren.models import Aanwezigheid, Inzet, Uurblok
 from uren.totalen import DUUR_IN_MINUTEN
 
 
@@ -155,3 +158,43 @@ def persoon(request, pk):
             "meekijkbaar": meekijkbaar,
         },
     )
+
+
+@alleen_eigenaar
+@require_POST
+def geen_uren_nodig(request, pk):
+    """Een dag uit "Ontbreekt nog" die geen uren hoeft (Thijmen, 16-12-2026).
+    Geen vinkje "negeren": de werkplanning wordt rechtgezet, zodat
+    Aanwezigheid, de cijfers en de urenherinnering hetzelfde zeggen.
+
+    - afwezig: hij was er niet (ziek, vakantie, vrij, anders). Afwezig haalt
+      hem die dag ook van zijn klussen af (Aanwezigheid.save).
+    - niet_ingezet: hij was er wel, maar niet op die klus. Alleen de inzet
+      van die dag gaat weg; aanwezig blijft hij volgens rooster.
+
+    Alleen voor dagen voor vandaag, en alleen voor wie toen in dienst was:
+    dezelfde dagen die in de lijst kunnen staan."""
+    persoon = get_object_or_404(Medewerker.objects, pk=pk)
+    terug = redirect("team_persoon", pk=persoon.pk)
+    try:
+        dag = date.fromisoformat(request.POST.get("datum", ""))
+    except ValueError:
+        return terug
+    if dag >= timezone.localdate() or not bezetting.in_dienst_op(persoon, dag):
+        return terug
+
+    keuze = request.POST.get("keuze", "")
+    wanneer = f"{dag:%d-%m}"
+    if keuze.startswith("afwezig:"):
+        reden = keuze.partition(":")[2]
+        if reden not in Aanwezigheid.Reden.values:
+            return terug
+        Aanwezigheid.objects.update_or_create(
+            medewerker=persoon, datum=dag, defaults={"aanwezig": False, "reden": reden, "opmerking": ""}
+        )
+        label = Aanwezigheid.Reden(reden).label.lower()
+        messages.success(request, f"{persoon.naam} staat op {wanneer} als afwezig ({label}). De dag is uit de lijst.")
+    elif keuze == "niet_ingezet":
+        Inzet.objects.filter(medewerker=persoon, datum=dag).delete()
+        messages.success(request, f"{persoon.naam} is op {wanneer} uit de planning gehaald. De dag is uit de lijst.")
+    return terug

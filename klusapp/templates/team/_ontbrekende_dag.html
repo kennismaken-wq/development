@@ -12,4 +12,8 @@
       <button type="submit" class="knop-stil">Invullen</button>
     </form>
   {% endif %}
+  {% comment %} Alleen de eigenaar ziet deze lijst (team.views.persoon); de
+     keuzes staan in één venster onder aan persoon.html. {% endcomment %}
+  <button type="button" class="knop-stil geen-uren-knop"
+          data-datum="{{ datum|date:"Y-m-d" }}" data-tekst="{{ datum|date:"l j F" }} · {{ namen|join:", " }}">Geen uren nodig</button>
 </li>

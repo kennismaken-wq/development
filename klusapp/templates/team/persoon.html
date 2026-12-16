@@ -96,10 +96,51 @@
               </ul>
             </details>
           {% endif %}
-          {% if meekijkbaar and dekking.missend or meekijkbaar and eerder %}
-            <p class="ontbreekt-uitleg">Met Invullen kijk je mee als {{ persoon.first_name|default:persoon.naam }} en kom je op die dag in zijn uren.</p>
+          {% if dekking.missend or eerder %}
+            <p class="ontbreekt-uitleg">{% if meekijkbaar %}Met Invullen kijk je mee als {{ persoon.first_name|default:persoon.naam }} en kom je op die dag in zijn uren. {% endif %}Geen uren nodig zet de werkplanning recht.</p>
           {% endif %}
         </section>
+
+        {% comment %} Eén venster voor alle dagen: het script hieronder zet de
+           gekozen dag erin. Zie team.views.geen_uren_nodig. {% endcomment %}
+        <dialog class="foutpopup geen-uren" id="geen-uren">
+          <form method="post" action="{% url 'team_geen_uren' persoon.pk %}" class="foutpopup-kaart glas">
+            {% csrf_token %}
+            <input type="hidden" name="datum" value="">
+            <button type="button" class="dialog-sluiten" aria-label="Sluiten">×</button>
+            <h2 class="sectiekop" style="margin-top:0">Geen uren nodig</h2>
+            <p class="geen-uren-dag"></p>
+            <h3>{{ persoon.first_name|default:persoon.naam }} was er niet</h3>
+            <div class="geen-uren-keuzes">
+              <button type="submit" name="keuze" value="afwezig:ziek" class="knop-stil">Ziek</button>
+              <button type="submit" name="keuze" value="afwezig:vakantie" class="knop-stil">Vakantie</button>
+              <button type="submit" name="keuze" value="afwezig:vrij" class="knop-stil">Vrij</button>
+              <button type="submit" name="keuze" value="afwezig:anders" class="knop-stil">Anders</button>
+            </div>
+            <h3>Hij was er wel, maar niet op deze klus</h3>
+            <div class="geen-uren-keuzes">
+              <button type="submit" name="keuze" value="niet_ingezet" class="knop-stil">Uit de planning halen</button>
+            </div>
+          </form>
+        </dialog>
+        <script>
+          (function () {
+            var venster = document.getElementById("geen-uren");
+            document.querySelectorAll(".geen-uren-knop").forEach(function (knop) {
+              knop.addEventListener("click", function () {
+                venster.querySelector('[name="datum"]').value = knop.dataset.datum;
+                venster.querySelector(".geen-uren-dag").textContent = knop.dataset.tekst;
+                venster.showModal();
+                requestAnimationFrame(function () {
+                  requestAnimationFrame(function () { venster.classList.add("open-anim"); });
+                });
+              });
+            });
+            venster.querySelector(".dialog-sluiten").addEventListener("click", function () { venster.close(); });
+            venster.addEventListener("click", function (e) { if (e.target === venster) venster.close(); });
+            venster.addEventListener("close", function () { venster.classList.remove("open-anim"); });
+          })();
+        </script>
       {% endif %}
       {% if klussen %}
         <ul class="urenlijst teamklussen">

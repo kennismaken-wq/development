@@ -133,3 +133,64 @@ class UrendekkingTest(TestCase):
         # Geen geldige datum: gewoon naar het startscherm, nooit ergens anders heen.
         antwoord = self.client.post(reverse("wissel_naar", args=[self.sam.pk]), {"dag": "https://elders.nl"})
         self.assertRedirects(antwoord, reverse("start"), fetch_redirect_response=False)
+
+
+class GeenUrenNodigTest(TestCase):
+    """Een dag uit "Ontbreekt nog" rechtzetten (team.views.geen_uren_nodig)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.maarten = Medewerker.objects.create_user(
+            "maarten", password="x", first_name="Maarten", rol=Medewerker.Rol.EIGENAAR
+        )
+        cls.sam = Medewerker.objects.create_user("sam", password="x", first_name="Sam")
+        cls.klus = Klus.objects.create(naam="Tuin Vermeer")
+
+    def setUp(self):
+        Uurblok.objects.create(medewerker=self.sam, klus=self.klus, datum=date(2026, 11, 2),
+                               begintijd=time(7), eindtijd=time(15))
+        Inzet.objects.create(medewerker=self.sam, klus=self.klus, datum=date(2026, 12, 1))
+        self.client.force_login(self.maarten)
+
+    def post(self, keuze, datum="2026-12-01"):
+        with patch("django.utils.timezone.localdate", return_value=VANDAAG):
+            return self.client.post(reverse("team_geen_uren", args=[self.sam.pk]), {"datum": datum, "keuze": keuze})
+
+    def missend(self):
+        return urendekking([self.sam], VANDAAG)[self.sam.pk]["missend"]
+
+    def test_knop_staat_bij_elke_dag(self):
+        with patch("django.utils.timezone.localdate", return_value=VANDAAG):
+            antwoord = self.client.get(reverse("team_persoon", args=[self.sam.pk]))
+        self.assertContains(antwoord, 'data-datum="2026-12-01"')
+        self.assertContains(antwoord, 'value="niet_ingezet"')
+
+    def test_was_ziek(self):
+        from uren.models import Aanwezigheid
+        antwoord = self.post("afwezig:ziek")
+        self.assertRedirects(antwoord, reverse("team_persoon", args=[self.sam.pk]), fetch_redirect_response=False)
+        registratie = Aanwezigheid.objects.get(medewerker=self.sam, datum=date(2026, 12, 1))
+        self.assertEqual((registratie.aanwezig, registratie.reden), (False, "ziek"))
+        self.assertEqual(self.missend(), [])
+
+    def test_uit_de_planning(self):
+        from uren.models import Aanwezigheid
+        self.post("niet_ingezet")
+        self.assertFalse(Inzet.objects.filter(medewerker=self.sam, datum=date(2026, 12, 1)).exists())
+        self.assertFalse(Aanwezigheid.objects.exists())
+        self.assertEqual(self.missend(), [])
+
+    def test_niet_voor_vandaag_of_onzin(self):
+        Inzet.objects.create(medewerker=self.sam, klus=self.klus, datum=VANDAAG)
+        self.post("niet_ingezet", datum=VANDAAG.isoformat())
+        self.post("afwezig:feest")
+        self.post("niet_ingezet", datum="gisteren")
+        self.assertEqual(Inzet.objects.filter(medewerker=self.sam).count(), 2)
+
+    def test_alleen_de_eigenaar(self):
+        self.client.force_login(self.sam)
+        self.assertEqual(self.post("niet_ingezet").status_code, 404)
+        self.assertTrue(Inzet.objects.filter(medewerker=self.sam, datum=date(2026, 12, 1)).exists())
+        with patch("django.utils.timezone.localdate", return_value=VANDAAG):
+            pagina = self.client.get(reverse("team_persoon", args=[self.sam.pk]))
+        self.assertNotContains(pagina, "Geen uren nodig")

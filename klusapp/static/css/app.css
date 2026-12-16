@@ -3534,3 +3534,11 @@ body.meekijken::after{
 .ontbreekt-uitleg{ margin:.3rem 1rem .2rem; font-size:11.5px; opacity:.65; }
 .persoon-acties{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.6rem 1rem; margin:.4rem 0 0; }
 .persoon-acties form{ margin:0; }
+/* Geen uren nodig (team.views.geen_uren_nodig): klein naast Invullen, en
+   een venster met de keuzes. */
+.mw-missend li{ flex-wrap:wrap; }
+.mw-missend .geen-uren-knop{ flex-shrink:0; padding:.3rem .8rem; font-size:12px; opacity:.8; }
+.geen-uren-dag{ margin:-.3rem 0 .8rem; font-size:13px; color:rgba(255,255,255,0.75); }
+.geen-uren h3{ margin:.9rem 0 .45rem; font-size:13px; font-weight:600; color:#fff; }
+.geen-uren-keuzes{ display:flex; flex-wrap:wrap; gap:.4rem; }
+.geen-uren-keuzes .knop-stil{ padding:.45rem .9rem; font-size:13px; }
