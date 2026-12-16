@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.conf import settings
 from django.contrib.auth import views as auth_views
 from django.urls import include, path, reverse_lazy
+from django.views.generic import TemplateView
 
 from config import pwa
 from medewerkers import views as medewerkers_views
@@ -32,6 +33,8 @@ urlpatterns = [
     path("apple-touch-icon.png", pwa.apple_touch_icon, name="apple_touch_icon"),
     path("apple-touch-icon-precomposed.png", pwa.apple_touch_icon),
     path("installeren/", pwa.installeren, name="installeren"),
+    # Openbaar, ook zonder inloggen: de privacy-link uit App Store en Google Play.
+    path("privacy/", TemplateView.as_view(template_name="privacy.html"), name="privacy"),
     path(
         "inloggen/",
         auth_views.LoginView.as_view(redirect_authenticated_user=True, authentication_form=InlogForm),

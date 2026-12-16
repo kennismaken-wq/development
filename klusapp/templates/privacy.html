@@ -1,0 +1,56 @@
+{% extends "basis.html" %}
+{% block titel %}Privacyverklaring{% endblock %}
+{% block kaartklasse %}tekstpagina{% endblock %}
+{% block kop %}Privacyverklaring{% endblock %}
+{% block sub %}Vakwerk-app en klusapp · bijgewerkt 16 december 2026{% endblock %}
+{% block inhoud %}
+  {% comment %} Openbaar, ook zonder in te loggen: Apple en Google willen een
+     link naar deze pagina in de store én in de app zelf (inlogscherm en Mijn
+     profiel). Komt er een dienst bij die persoonsgegevens krijgt (zie "Wie er
+     nog meer bij komt"), dan hier bijwerken, en ook het privacylabel in App
+     Store Connect en het Data safety-formulier in Google Play. {% endcomment %}
+
+  <p class="uitleg">In deze app plan je klussen, schrijf je uren en deel je foto's en berichten met je collega's. Daarvoor zijn persoonsgegevens nodig. Hier staat welke, waarvoor, wie ze kan zien en wat je rechten zijn.</p>
+
+  <h2 class="sectiekop">Wie is verantwoordelijk</h2>
+  <p class="uitleg">Je werkgever, het bedrijf waarvoor je deze app gebruikt (zoals De Groene M), bepaalt welke gegevens erin komen en is daarvoor verantwoordelijk. HandigerAI VOF maakt en beheert de app en de server in opdracht van je werkgever en gebruikt de gegevens alleen daarvoor. Vragen kun je stellen aan je werkgever of aan HandigerAI via <a href="mailto:kennismaken@handigerai.nl">kennismaken@handigerai.nl</a>.</p>
+
+  <h2 class="sectiekop">Welke gegevens</h2>
+  <ul class="uitleg">
+    <li><strong>Je account:</strong> naam, gebruikersnaam, wachtwoord (alleen versleuteld opgeslagen), rol en functie.</li>
+    <li><strong>Gegevens die je werkgever bijhoudt:</strong> telefoonnummer, adres, noodcontact, geboortedatum, datum in en uit dienst, rijbewijzen, vaste werkdagen en een profielfoto.</li>
+    <li><strong>Je werk:</strong> uren, pauzes, aanwezigheid, planning, klussen, notities, chatberichten, foto's, documenten en ingestuurde ideeën.</li>
+    <li><strong>Gegevens van opdrachtgevers:</strong> naam, contactpersoon, adres, telefoon en e-mail, om klussen te kunnen uitvoeren.</li>
+    <li><strong>Technische gegevens:</strong> een inlogcookie, het IP-adres bij inlogpogingen (om wachtwoordraden te blokkeren) en, als je meldingen aanzet, een code van je telefoon of browser om meldingen naartoe te sturen.</li>
+  </ul>
+  <p class="uitleg">De app gebruikt <strong>geen</strong> advertenties, geen trackers en geen analysediensten, en volgt je locatie niet. Gegevens worden niet verkocht.</p>
+
+  <h2 class="sectiekop">Waarvoor</h2>
+  <p class="uitleg">Alleen om het werk te organiseren: plannen wie waar werkt, uren en aanwezigheid vastleggen voor de administratie en de loonverwerking, samenwerken op een klus en je op de hoogte houden met meldingen. Je werkgever krijgt elke week een back-up van de uren en aanwezigheid per e-mail.</p>
+
+  <h2 class="sectiekop">Wie het kan zien</h2>
+  <p class="uitleg">Collega's zien wat voor het werk nodig is, zoals de planning, de klussen en berichten bij een klus waar je bij betrokken bent. De eigenaar ziet alles, en kan om je te helpen meekijken in je account; dat wordt bijgehouden.</p>
+
+  <h2 class="sectiekop">Wie er nog meer bij komt</h2>
+  <ul class="uitleg">
+    <li><strong>Hetzner</strong> (Duitsland): de server waarop de app en de gegevens staan.</li>
+    <li><strong>Onze e-mailprovider</strong>: voor de wekelijkse back-up en de mail bij "wachtwoord vergeten".</li>
+    <li><strong>Expo</strong> (VS), <strong>Apple</strong> en <strong>Google Firebase</strong>: alleen als je meldingen aanzet, om een melding op je telefoon te bezorgen. Zij krijgen de code van je telefoon en de korte tekst van de melding.</li>
+    <li><strong>Apple of Google</strong>: alleen als je op de microfoon tikt om tekst in te spreken. Het geluid gaat dan naar de spraakherkenning van je telefoon.</li>
+    <li><strong>Anthropic</strong> (Claude): alleen als de eigenaar zelf een koppeling met Claude aanzet. Claude kan dan gegevens uit de app lezen om vragen van de eigenaar te beantwoorden; de eigenaar kan dat altijd intrekken.</li>
+  </ul>
+  <p class="uitleg">Met diensten buiten de Europese Unie gelden de standaardafspraken van de Europese Commissie of het EU-VS-privacykader.</p>
+
+  <h2 class="sectiekop">Hoe lang</h2>
+  <p class="uitleg">Zolang je voor je werkgever werkt en de gegevens nodig zijn. Uren en andere administratie bewaart je werkgever zolang de wet dat vraagt, meestal zeven jaar. Inlogpogingen worden na een dag gewist.</p>
+
+  <h2 class="sectiekop">Je rechten en je account verwijderen</h2>
+  <p class="uitleg">Je mag je gegevens inzien, laten verbeteren en laten verwijderen, en bezwaar maken. Veel gegevens pas je zelf aan bij Mijn profiel. Wil je je account laten verwijderen, vraag het je werkgever of mail <a href="mailto:kennismaken@handigerai.nl">kennismaken@handigerai.nl</a>; we regelen het binnen 30 dagen, behalve wat je werkgever wettelijk moet bewaren. Ben je het ergens niet mee eens, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.</p>
+
+  <h2 class="sectiekop">Beveiliging</h2>
+  <p class="uitleg">Alle verkeer gaat versleuteld (HTTPS), wachtwoorden worden alleen versleuteld opgeslagen, na te veel foute pogingen wordt inloggen tijdelijk geblokkeerd, en er worden regelmatig back-ups gemaakt.</p>
+
+  {% if not user.is_authenticated %}
+    <p style="margin-top:1.6rem"><a class="knop" href="{% url 'inloggen' %}">Naar inloggen</a></p>
+  {% endif %}
+{% endblock %}

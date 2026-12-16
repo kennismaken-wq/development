@@ -3567,3 +3567,11 @@ body.meekijken::after{
    in de maandwidget; de knop staat bij .maandwidget-mist. */
 .heatvak.mist{ background:color-mix(in srgb, var(--rood) 75%, transparent); border-color:var(--rood); }
 .maandwidget-legenda .legenda-mist{ margin-left:.5rem; }
+
+/* Tekstpagina's zoals de privacyverklaring (templates/privacy.html): smaller
+   dan het planbord, want regels van 1040px breed lees je niet prettig. */
+.kaart.tekstpagina{ max-width:760px; }
+.tekstpagina .sectiekop{ margin-top:1.8rem; }
+.tekstpagina ul.uitleg{ padding-left:1.2rem; margin:.4rem 0 0; }
+.tekstpagina ul.uitleg li{ margin:.35rem 0; }
+.tekstpagina .uitleg strong{ color:#fff; }
