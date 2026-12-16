@@ -57,7 +57,7 @@
       ]
     ],
     "extra": {
-      "basisUrl": "https://develop.handigerai.nl",
+      "basisUrl": "https://degroenem.handigerai.nl",
       "testUrl": "https://develop.handigerai.nl",
       "toegestaneHosts": [
         "develop.handigerai.nl",

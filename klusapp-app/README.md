@@ -7,9 +7,9 @@ in de app, zonder nieuwe keuring door Apple of Google.
 
 ## Wat de app zelf doet
 
-- Laadt het adres uit `app.json` → `extra.basisUrl`. **Voorlopig
-  `https://develop.handigerai.nl`**, de testomgeving met testdata; de echte
-  omgeving van De Groene M (degroenem) blijft onaangeraakt tot we overstappen.
+- Laadt het adres uit `app.json` → `extra.basisUrl`: de echte omgeving van
+  De Groene M, `https://degroenem.handigerai.nl`. De testschakelaar gaat naar
+  develop.
 - Alleen de adressen in `extra.toegestaneHosts` laden in de app. Al het andere
   (Loondossier, WhatsApp, `tel:`, `mailto:`) opent buiten de app.
 - Terugvegen op iOS, de terugknop op Android.

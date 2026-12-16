@@ -13,9 +13,9 @@
    - de testschakelaar voor de keurder van Apple en Google: vijf keer op het
      logo op het inlogscherm wisselt naar de testomgeving met testdata.
 
-   Welk adres hij laadt staat in app.json (extra.basisUrl). Voorlopig is dat
-   develop.handigerai.nl, de testomgeving; de echte omgeving van De Groene M
-   blijft zo onaangeraakt. */
+   Welk adres hij laadt staat in app.json (extra.basisUrl): de echte
+   omgeving van De Groene M, degroenem.handigerai.nl. De testschakelaar gaat
+   naar extra.testUrl, develop.handigerai.nl. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
