@@ -77,9 +77,15 @@ class UrendekkingTest(TestCase):
         self.client.force_login(self.maarten)
         with patch("django.utils.timezone.localdate", return_value=VANDAAG):
             antwoord = self.client.get(reverse("team"))
-        self.assertContains(antwoord, "<strong>1</strong> / 2 dagen", html=False)
-        self.assertContains(antwoord, "1 mist")
+        self.assertContains(antwoord, "1 mist · 1/2")
         self.assertContains(antwoord, "Nieuwe medewerker")
+
+    def test_niets_ingepland_geen_label(self):
+        self.uren(date(2026, 11, 30))
+        self.client.force_login(self.maarten)
+        with patch("django.utils.timezone.localdate", return_value=VANDAAG):
+            antwoord = self.client.get(reverse("team"))
+        self.assertNotContains(antwoord, 'class="teamtegel-dekking')
 
     def test_medewerker_ziet_geen_stand(self):
         self.plan(date(2026, 12, 1))
