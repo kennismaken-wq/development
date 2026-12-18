@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl"{% if in_app %} class="in-app{% if vakwerk_algemeen %} vakwerk-algemeen{% endif %}"{% endif %}>
+<html lang="nl"{% if in_app %} class="in-app"{% endif %}>
 <head>
   <meta charset="utf-8">
   {% comment %} In de app uit de stores (in_app) niet in- en uitzoomen met twee
@@ -130,15 +130,7 @@
     {% block hero %}{% endblock %}
     <div class="kop">
       {% block terug %}
-        {% comment %} In de app uit de stores (Vakwerk – HandigerAI) is de
-           app van HandigerAI en niet van één bedrijf: zolang je niet
-           ingelogd bent, staat daar het HandigerAI-logo. Na het inloggen zie
-           je het logo van je werkgever. {% endcomment %}
-        {% if vakwerk_algemeen %}
-          <a href="{% url 'start' %}"><img class="merk merk-handigerai" src="{% static 'img/handigerai-h-wit.png' %}" alt="HandigerAI" width="190" height="207"></a>
-        {% else %}
-          <a href="{% url 'start' %}"><img class="merk" src="{% static 'img/logo-de-groene-m-licht.png' %}" alt="" width="512" height="437"></a>
-        {% endif %}
+        <a href="{% url 'start' %}"><img class="merk" src="{% static 'img/logo-de-groene-m-licht.png' %}" alt="" width="512" height="437"></a>
       {% endblock %}
       <div class="koptekst">
         <h1>{% block kop %}De Groene M{% endblock %}</h1>

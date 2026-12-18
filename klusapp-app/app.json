@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Vakwerk",
+    "name": "De Groene M",
     "slug": "klusapp-de-groene-m",
     "owner": "handigerai-vof",
     "version": "1.0.0",
@@ -24,7 +24,7 @@
       "package": "nl.handigerai.vakwerk",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#5B8BA2",
+        "backgroundColor": "#1D1D1B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -45,7 +45,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#5B8BA2"
+          "backgroundColor": "#1D1D1B"
         }
       ],
       "expo-secure-store",
