@@ -20,38 +20,53 @@
     linear-gradient(160deg, #1D1D1B 0%, #212220 32%, #262B20 62%, #2E3522 100%);
 }
 /* In de app (Vakwerk – HandigerAI), zolang je niet ingelogd bent: de stijl
-   van HandigerAI (licht, koraal, het H-logo) in plaats van die van het
-   bedrijf. Na het inloggen valt deze klasse weg (basis.html) en is alles
-   weer De Groene M. De statusbalk wordt hier donker (app-brug.js). */
+   van HandigerAI, dezelfde als het inlogscherm van tools.handigerai.nl
+   (blauw-naar-koraal verloop, glazen kaart, witte knop, het witte H-logo).
+   Na het inloggen valt deze klasse weg (basis.html) en is alles weer De
+   Groene M. */
 html.vakwerk-algemeen{
   --accent:#E07B5F;
   --accent-rgb:224,123,95;
-  --hi:#B8553A;
-  --ink:#FFFFFF;
+  --hi:#FFFFFF;
   --achtergrond:
-    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(224,123,95,0.10), transparent 70%),
-    linear-gradient(180deg, #FBF8F5 0%, #F6F1EC 100%);
-  background-color:#FBF8F5;
+    radial-gradient(60% 50% at 15% 10%, rgba(91,143,168,0.55), transparent 60%),
+    radial-gradient(55% 55% at 90% 95%, rgba(224,123,95,0.5), transparent 60%),
+    linear-gradient(150deg, #1E3540 0%, #3B6376 30%, #6E8798 52%, #A5806A 76%, #C98B5E 100%);
+  background-color:#3B6376;
 }
-html.vakwerk-algemeen body{ background-color:#FBF8F5; color:#1D1D1B; }
+html.vakwerk-algemeen body{ background-color:transparent; }
+/* De kaart zelf is hier geen paneel; het formulier wordt de glazen kaart. */
 html.vakwerk-algemeen .kaart.glas{
   background:none; border:0; box-shadow:none;
   backdrop-filter:none; -webkit-backdrop-filter:none;
 }
-html.vakwerk-algemeen h1{
-  font-style:normal; font-weight:500; color:#1D1D1B; letter-spacing:-0.01em;
+html.vakwerk-algemeen .kaart.inloggen{ min-height:100vh; min-height:100dvh; justify-content:center; display:flex; flex-direction:column; }
+html.vakwerk-algemeen .kaart.inloggen form{
+  margin-top:1.6rem; padding:1.6rem 1.4rem 1.5rem; border-radius:28px;
+  background:rgba(255,255,255,0.10);
+  backdrop-filter:blur(28px) saturate(150%); -webkit-backdrop-filter:blur(28px) saturate(150%);
+  border:1px solid rgba(255,255,255,0.20);
+  box-shadow:0 24px 70px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.15);
 }
-html.vakwerk-algemeen .kop .sub{ color:rgba(29,29,27,0.6); font-size:13px; }
-html.vakwerk-algemeen label{ color:rgba(29,29,27,0.55); }
+html.vakwerk-algemeen .kaart.inloggen form label:first-of-type{ margin-top:0; }
+html.vakwerk-algemeen h1{ color:#FFFFFF; font-size:2rem; }
+html.vakwerk-algemeen h1 .voorregel{
+  display:block; margin-bottom:.35rem;
+  font-family:'Inter',sans-serif; font-style:normal; font-weight:400;
+  font-size:15px; color:rgba(255,255,255,0.75); letter-spacing:0;
+}
+html.vakwerk-algemeen .kop .sub{ color:rgba(255,255,255,0.7); font-size:13px; }
+html.vakwerk-algemeen label{ color:rgba(255,255,255,0.65); }
 html.vakwerk-algemeen input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=search]){
-  color:#1D1D1B; background:#FFFFFF; border-color:rgba(29,29,27,0.14);
-  box-shadow:0 1px 2px rgba(29,29,27,0.04);
+  color:#FFFFFF; background:rgba(255,255,255,0.10); border-color:rgba(255,255,255,0.22);
+  border-radius:13px;
 }
-html.vakwerk-algemeen .inloglink a{ color:rgba(29,29,27,0.6); text-decoration-color:rgba(224,123,95,0.6); }
-html.vakwerk-algemeen .fout{ color:#B8402A; }
+html.vakwerk-algemeen input:focus{ border-color:rgba(255,255,255,0.6); }
+html.vakwerk-algemeen .inloglink a{ color:rgba(255,255,255,0.8); text-decoration-color:rgba(255,255,255,0.45); }
+html.vakwerk-algemeen .fout{ color:#FFD9CE; }
 html.vakwerk-algemeen .knop{
-  background:#E07B5F; border-color:#E07B5F; color:#FFFFFF;
-  box-shadow:0 8px 20px rgba(224,123,95,0.28);
+  background:#FFFFFF; border:0; color:#1A1A18;
+  box-shadow:0 8px 24px rgba(0,0,0,0.18);
 }
 
 *{ box-sizing:border-box; }
@@ -332,10 +347,7 @@ a, button, .knop, .knop-stil, .pil, .side-icon, .klusregel, .profielregel,
 .kaart.inloggen .kop{ flex-direction:column; align-items:center; text-align:center; gap:.9rem; }
 .kaart.inloggen .merk{ width:96px; margin-top:.4rem; }
 /* Het HandigerAI-logo op het inlogscherm in de app (Vakwerk). */
-.kaart.inloggen .merk.merk-handigerai{
-  width:220px; height:auto; margin:.6rem 0 .4rem;
-  mix-blend-mode:multiply; /* het witte vlak van de png valt weg tegen de crème */
-}
+.kaart.inloggen .merk.merk-handigerai{ width:44px; height:auto; margin:0 0 .4rem; }
 /* "Wachtwoord vergeten?" en "Terug naar inloggen": rustige link onder het
    formulier, geen tweede knop naast de hoofdactie */
 .inloglink{ margin:1.2rem 0 0; text-align:center; font-size:13px; }

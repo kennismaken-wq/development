@@ -104,11 +104,9 @@
   document.addEventListener("DOMContentLoaded", function () {
     testschakelaar();
     meldingVoelen();
-    // Het inlogscherm is licht (HandigerAI-stijl): dan donkere klok en batterij.
-    naarApp({
-      soort: "statusbalk",
-      stijl: document.documentElement.classList.contains("vakwerk-algemeen") ? "dark" : "light",
-    });
+    // Alle schermen zijn donker genoeg voor een witte klok en batterij. Een
+    // licht scherm kan hier "dark" sturen; de app zet de statusbalk dan om.
+    naarApp({ soort: "statusbalk", stijl: "light" });
     blok = document.getElementById("meldingen-aan");
     if (!blok) return;
     knop = blok.querySelector("button");
