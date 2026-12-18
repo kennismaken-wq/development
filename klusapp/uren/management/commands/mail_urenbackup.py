@@ -1,4 +1,5 @@
-"""Alle uren en de aanwezigheid als Excel mailen: de off-site back-up.
+"""Het weekoverzicht van de uren en aanwezigheid mailen, en eens per maand
+de volledige back-up (off-site).
 
 Draait wekelijks via `klusapp-urenbackup.timer` op de server (docs/DEPLOY.md).
 Wat er in de mail zit staat in uren/backup.py. De ontvangers zijn de adressen
@@ -14,7 +15,7 @@ from uren import backup
 
 
 class Command(BaseCommand):
-    help = "Mail alle uren en de aanwezigheid als Excel naar de back-upadressen van de eigenaren."
+    help = "Mail het weekoverzicht (en eens per maand de volledige back-up) naar de back-upadressen van de eigenaren."
 
     def handle(self, *args, **opties):
         adressen = backup.ontvangers()
@@ -30,5 +31,5 @@ class Command(BaseCommand):
             raise CommandError(f"Versturen mislukt: {fout}") from fout
 
         self.stdout.write(
-            f"Back-up verstuurd naar {', '.join(adressen)}: {mail.aantal_uurblokken} uurblokken."
+            f"Weekoverzicht verstuurd naar {', '.join(adressen)}: {mail.aantal_uurblokken} uurblokken."
         )

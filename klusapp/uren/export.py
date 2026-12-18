@@ -87,7 +87,13 @@ def werkboek_bouwen(uurblokken, bladtitel):
     volgorde bepaalt hier waar een groep eindigt en de totaalregel komt.
     """
     boek = Workbook()
-    blad = boek.active
+    blad_vullen(boek.active, uurblokken, bladtitel)
+    return boek
+
+
+def blad_vullen(blad, uurblokken, bladtitel):
+    """Hetzelfde op een blad dat er al is: zo kan de wekelijkse mail meerdere
+    tabbladen in één bestand zetten (uren/backup.py)."""
     # Excel staat geen langere bladnamen toe, en geen / \ : ? * [ ] erin:
     # een klus "Dijkweg 12/14" gaf een foutpagina (stresstest 03-10-2026, B14).
     blad.title = re.sub(r"[\\/:?*\[\]]", "-", bladtitel)[:31].strip() or "Uren"
@@ -146,12 +152,12 @@ def werkboek_bouwen(uurblokken, bladtitel):
 
     if huidige_medewerker is None:
         blad.append(["Geen uren geschreven in deze periode."] + LEGE_REGEL[1:])
-        return boek
+        return
 
     _subtotaal_schrijven(blad, namen[huidige_medewerker], subtotaal_minuten, rijnummer + 1)
     blad.append(["Totaal alle medewerkers", "", "", "", "", "", "", round(totaal_minuten / 60, 2), "", "", ""])
     _vet(blad, rijnummer + 2)
-    return boek
+    return
 
 
 def werkboek_als_bytes(boek):

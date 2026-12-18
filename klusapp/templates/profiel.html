@@ -25,7 +25,7 @@
     <summary>Back-up per mail</summary>
     <form method="post">
       {% csrf_token %}
-      <p class="eisen-blok">Elke maandag om 06:00 krijg je alle uren en de aanwezigheid als Excel, verstuurd vanaf kennismaken@handigerai.nl. Bewaar die mails: de nieuwste bevat steeds alles.</p>
+      <p class="eisen-blok">Elke maandag om 06:00 krijg je wat er nieuw is als Excel: de uren en aanwezigheid van de afgelopen week, plus uren die achteraf zijn ingevuld. In de eerste mail van de maand zit ook de volledige back-up; bewaar die. Verstuurd vanaf kennismaken@handigerai.nl.</p>
       {% with veld=backupformulier.backup_email %}
         <label for="{{ veld.id_for_label }}">{{ veld.label }}</label>
         {{ veld }}

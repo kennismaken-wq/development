@@ -20,7 +20,7 @@ recept om het mee te herstellen. Dit document is dat recept.
 | Database | **PostgreSQL 18**, database en user `klusapp`, via `DATABASE_URL` |
 | Media | `klusapp/media/` |
 | Back-up | `klusapp-backup.timer` → `/usr/local/bin/klusapp-backup.sh`, elke nacht 03:20 naar `/srv/backups/klusapp` |
-| Uren off-site | `klusapp-urenbackup.timer` → `manage.py mail_urenbackup`, maandag 06:00, uren + aanwezigheid als Excel naar het adres op Mijn profiel van de eigenaar |
+| Uren off-site | `klusapp-urenbackup.timer` → `manage.py mail_urenbackup`, maandag 06:00, weekoverzicht (uren + aanwezigheid afgelopen week, achteraf ingevulde uren) als Excel naar het adres op Mijn profiel van de eigenaar; eerste mail van de maand ook de volledige back-up |
 | Urenherinnering | `klusapp-urenherinnering-avond.timer` (18:30) en `-ochtend.timer` (07:30) → `manage.py herinner_uren`, pushmelding aan wie op een klus stond en geen uren schreef |
 
 De naam `develop-tool` is historisch: die service draaide eerst de Flask-huisstijl-

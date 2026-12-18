@@ -1487,8 +1487,12 @@ class UrenNotatieTest(TestCase):
 
 
 class UrenbackupMailTest(TestCase):
-    """De wekelijkse back-up: uren én aanwezigheid, naar het adres dat een
-    eigenaar op Mijn profiel zet (uren/backup.py)."""
+    """De wekelijkse mail: alleen wat nieuw is, naar het adres dat een
+    eigenaar op Mijn profiel zet (uren/backup.py). De eerste mail van de
+    maand krijgt ook de volledige back-up mee."""
+
+    MAANDAG = date(2026, 12, 14)  # week 07-12 t/m 13-12, geen eerste van de maand
+    EERSTE_MAANDAG = date(2026, 12, 7)
 
     @classmethod
     def setUpTestData(cls):
@@ -1497,18 +1501,34 @@ class UrenbackupMailTest(TestCase):
             backup_email="administratie@voorbeeld.nl", vaste_werkdagen=[],
         )
         cls.sam = Medewerker.objects.create_user("sam", password="x", first_name="Sam")
-        klus = Klus.objects.create(naam="Tuin Vermeer", soort=Klus.Soort.AANLEG)
-        # Eén blok van ver terug: de back-up bevat álles, niet alleen deze week.
+        cls.klus = Klus.objects.create(naam="Tuin Vermeer", soort=Klus.Soort.AANLEG)
+        cls.oud = Klus.objects.create(naam="Oude klus", soort=Klus.Soort.AANLEG)
+        cls.vijver = Klus.objects.create(naam="Vijver Bakker", soort=Klus.Soort.AANLEG)
+        # Van ver terug en lang geleden geschreven: alleen in de volledige back-up.
         Uurblok.objects.create(
-            medewerker=cls.sam, klus=klus, datum=date(2025, 1, 6), begintijd=time(8, 0), eindtijd=time(12, 0)
+            medewerker=cls.sam, klus=cls.oud, datum=date(2025, 1, 6), begintijd=time(8, 0), eindtijd=time(12, 0)
         )
+        Uurblok.objects.update(gewijzigd_op=datetime(2025, 1, 6, 17, 0, tzinfo=dt_timezone.utc))
+        # Afgelopen week.
+        Uurblok.objects.create(
+            medewerker=cls.sam, klus=cls.klus, datum=date(2026, 12, 9), begintijd=time(8, 0), eindtijd=time(12, 0)
+        )
+        # Van een eerdere week, maar pas deze week ingevuld.
+        laat = Uurblok.objects.create(
+            medewerker=cls.sam, klus=cls.vijver, datum=date(2026, 11, 20), begintijd=time(8, 0), eindtijd=time(10, 0)
+        )
+        Uurblok.objects.filter(pk=laat.pk).update(gewijzigd_op=datetime(2026, 12, 10, 9, 0, tzinfo=dt_timezone.utc))
         Aanwezigheid.objects.create(
             medewerker=cls.sam, datum=date(2025, 1, 8), aanwezig=False,
             reden=Aanwezigheid.Reden.ZIEK, opmerking="griep",
         )
+        Aanwezigheid.objects.create(
+            medewerker=cls.sam, datum=date(2026, 12, 11), aanwezig=False, reden=Aanwezigheid.Reden.ZIEK,
+        )
 
-    def versturen(self):
-        call_command("mail_urenbackup", stdout=open(os.devnull, "w"))
+    def versturen(self, vandaag=MAANDAG):
+        with patch("uren.backup.timezone.localdate", return_value=vandaag):
+            call_command("mail_urenbackup", stdout=open(os.devnull, "w"))
         self.assertEqual(len(mail.outbox), 1)
         return mail.outbox[0]
 
@@ -1517,19 +1537,52 @@ class UrenbackupMailTest(TestCase):
         self.assertTrue(naam.endswith(".xlsx"))
         return load_workbook(BytesIO(inhoud))
 
+    def klussen_op(self, blad):
+        return {r[2] for r in blad.iter_rows(min_row=2, values_only=True) if r[1]}
+
     @override_settings(DEFAULT_FROM_EMAIL="kennismaken@handigerai.nl")
     def test_mailt_vanaf_de_afzender_naar_het_adres_van_de_eigenaar(self):
         bericht = self.versturen()
         self.assertEqual(bericht.from_email, "kennismaken@handigerai.nl")
         self.assertEqual(bericht.to, ["administratie@voorbeeld.nl"])
-        self.assertEqual(len(bericht.attachments), 2)
+        self.assertEqual(bericht.subject, "Weekoverzicht uren 07-12 t/m 13-12-2026")
 
-    def test_uren_bevatten_alles_sinds_het_begin(self):
-        rijen = list(self.bijlage(self.versturen(), "uren").active.values)
-        self.assertIn("Tuin Vermeer", rijen[1])
+    def test_gewone_week_alleen_het_weekoverzicht(self):
+        bericht = self.versturen()
+        self.assertEqual([b[0] for b in bericht.attachments], ["weekoverzicht-2026-12-13.xlsx"])
+        self.assertIn("1 uurblok, 4 uur", bericht.body)
+        self.assertIn("Achteraf ingevuld of gewijzigd (van eerdere weken): 1 uurblok, 2 uur", bericht.body)
 
-    def test_aanwezigheid_als_rooster_per_jaar(self):
-        boek = self.bijlage(self.versturen(), "aanwezigheid")
+    def test_week_en_achteraf_op_eigen_tabblad_oud_werk_niet(self):
+        boek = self.bijlage(self.versturen(), "weekoverzicht")
+        self.assertEqual(boek.sheetnames, ["Uren afgelopen week", "Achteraf ingevuld", "Aanwezigheid"])
+        self.assertEqual(self.klussen_op(boek["Uren afgelopen week"]), {"Tuin Vermeer"})
+        self.assertEqual(self.klussen_op(boek["Achteraf ingevuld"]), {"Vijver Bakker"})
+
+    def test_aanwezigheid_alleen_de_afgelopen_week(self):
+        blad = self.bijlage(self.versturen(), "weekoverzicht")["Aanwezigheid"]
+        rijen = list(blad.values)
+        sam = rijen[0].index("Sam")
+        per_dag = {r[0].date(): r for r in rijen[1:]}
+        self.assertEqual(sorted(per_dag), [date(2026, 12, 7) + timedelta(days=i) for i in range(7)])
+        self.assertEqual(per_dag[date(2026, 12, 11)][sam], "Ziek")
+
+    def test_niets_achteraf_dan_zegt_hij_dat(self):
+        Uurblok.objects.filter(klus=self.vijver).delete()
+        bericht = self.versturen()
+        self.assertIn("Geen uren van eerdere weken", bericht.body)
+        blad = self.bijlage(bericht, "weekoverzicht")["Achteraf ingevuld"]
+        self.assertIn("Geen uren van eerdere weken", blad["A2"].value)
+
+    def test_eerste_mail_van_de_maand_ook_de_volledige_backup(self):
+        bericht = self.versturen(self.EERSTE_MAANDAG)
+        self.assertEqual(len(bericht.attachments), 3)
+        self.assertIn("volledige back-up erbij", bericht.body)
+        uren = self.bijlage(bericht, "uren").active
+        self.assertIn("Oude klus", self.klussen_op(uren))
+
+    def test_volledige_aanwezigheid_als_rooster_per_jaar(self):
+        boek = self.bijlage(self.versturen(self.EERSTE_MAANDAG), "aanwezigheid")
         self.assertIn("2025", boek.sheetnames)
         rijen = list(boek["2025"].values)
         kop = rijen[0]
