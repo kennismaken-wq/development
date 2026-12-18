@@ -37,6 +37,20 @@ body{ overflow-x:clip; }
    Kopieer" en selecteert geen tekst, zoals in een gewone app. Alleen op de
    navigatie, de app-tegels en het logo — tekst en velden blijven selecteerbaar. */
 .sidebar, .apptegel, .merk{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+/* In de app uit de stores (html.in-app, zie basis.html) gaat dat overal op:
+   lang indrukken op een kop, knop of foto selecteert niets en geeft geen
+   menu, dubbeltikken zoomt niet in en de pagina veert niet door voorbij de
+   rand. Alleen wat je typt en chatberichten blijven selecteerbaar, om te
+   kunnen kopiëren. In de browser verandert er niets. */
+html.in-app{ touch-action:manipulation; }
+html.in-app body{
+  -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+  overscroll-behavior-y:none;
+}
+html.in-app img{ -webkit-user-drag:none; }
+html.in-app :is(input, textarea, select, [contenteditable], .chat-tekst){
+  -webkit-touch-callout:default; -webkit-user-select:text; user-select:text;
+}
 /* Safari op iOS 26 negeert <meta name="theme-color"> en kleurt de balk
    boven- en onderin naar de effen background-color van html/body. Het
    verloop hieronder telt daarvoor niet mee; zonder deze kleur werd de balk

@@ -2,7 +2,12 @@
 <html lang="nl"{% if in_app %} class="in-app"{% endif %}>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  {% comment %} In de app uit de stores (in_app) niet in- en uitzoomen met twee
+   vingers: dat doet een app niet, en het verraadde dat er een website in zit.
+   De WebView van iOS en Android houdt zich hier wel aan, Safari niet; in de
+   browser blijft zoomen dus gewoon kunnen. Tekst is overal minstens 16px in
+   velden, dus inzoomen om te kunnen typen is niet nodig. {% endcomment %}
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover{% if in_app %}, maximum-scale=1, user-scalable=no{% endif %}">
   <meta name="theme-color" content="#1D1D1B">
   <title>{% if gewisseld_van %}Als {{ user.first_name|default:user.naam }} · {% endif %}{% block titel %}Klusapp{% endblock %} · De Groene M</title>
   {% load static %}

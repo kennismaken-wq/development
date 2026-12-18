@@ -250,6 +250,12 @@ export default function App() {
         setSupportMultipleWindows={false}
         onNavigationStateChange={(staat) => { kanTerug.current = staat.canGoBack; }}
         allowsBackForwardNavigationGestures
+        // Geen website-gedrag: geen voorbeeldvenster bij lang indrukken van een
+        // link (iOS) en geen zoomknoppen of knijpzoom (Android). Zie ook de
+        // viewport en html.in-app op de site.
+        allowsLinkPreview={false}
+        setBuiltInZoomControls={false}
+        setDisplayZoomControls={false}
         sharedCookiesEnabled
         onFileDownload={({ nativeEvent }) => deelDownload(nativeEvent.downloadUrl)}
         allowsInlineMediaPlayback
