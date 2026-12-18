@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
@@ -58,6 +59,14 @@ function hoortInDeApp(url) {
 
 function openBuiten(url) {
   Linking.openURL(url).catch(() => {});
+}
+
+/* Een foto of document van de site (/media/...). In een nieuw venster
+   geopend toonde de WebView het kaal, zonder sluitknop; op iOS gaat het
+   daarom naar het deelmenu (bekijken, bewaren, doorsturen). Android laat de
+   WebView het zelf downloaden en openen. */
+function isBestand(url) {
+  return /^https?:\/\/[^/]+\/media\//i.test(url);
 }
 
 /* De url uit een melding is een pad op de site (/klussen/12/chat/). */
@@ -123,6 +132,20 @@ function GeenVerbinding({ opnieuw }) {
 }
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Klusapp />
+    </SafeAreaProvider>
+  );
+}
+
+function Klusapp() {
+  /* Veilige randen (camera-eiland, statusbalk, thuisbalk). Op iOS geeft de
+     WebView ze door aan de site als env(safe-area-inset-*), en die houdt er
+     zelf rekening mee. De Android-WebView doet dat niet betrouwbaar; daar
+     houdt de app de randen zelf vrij. */
+  const randen = useSafeAreaInsets();
+  const [voortgang, setVoortgang] = useState(1);
   const web = useRef(null);
   const kanTerug = useRef(false);
   const [sleutel, setSleutel] = useState(0); // verhogen = WebView helemaal opnieuw laden
@@ -212,7 +235,9 @@ export default function App() {
   const nieuwVenster = useCallback(({ nativeEvent }) => {
     const url = nativeEvent.targetUrl;
     if (!url) return;
-    if (hoortInDeApp(url)) {
+    if (hoortInDeApp(url) && isBestand(url) && Platform.OS === 'ios') {
+      deelDownload(url);
+    } else if (hoortInDeApp(url)) {
       web.current?.injectJavaScript(`window.location.href = ${JSON.stringify(url)}; true;`);
     } else {
       openBuiten(url);
@@ -228,14 +253,30 @@ export default function App() {
     );
   }
 
+  /* Ruimte die de app zelf vrijhoudt. Met de testbalk staat die bovenin, in
+     de statusbalk; de WebView begint eronder en krijgt dan van iOS geen
+     bovenrand meer door, zodat de site niet dubbel inspringt. Op Android
+     houdt de app boven- en onderrand altijd zelf vrij. */
+  const android = Platform.OS === 'android';
+  const ruimteBoven = opTest ? 0 : android ? randen.top : 0;
+  const ruimteOnder = android ? randen.bottom : 0;
+  // De laadbalk loopt net onder de statusbalk, waar de pagina begint.
+  const laadbalkBoven = opTest || android ? 0 : randen.top;
+
   return (
     <View style={stijl.scherm}>
-      <StatusBar style="light" />
+      <StatusBar style={opTest ? 'dark' : 'light'} />
       {opTest && (
-        <Pressable onPress={() => wisselOmgeving(false)} style={stijl.testbalk} accessibilityRole="button">
-          <Text style={stijl.testbalkTekst}>Testomgeving · tik om terug te gaan</Text>
+        <Pressable
+          onPress={() => wisselOmgeving(false)}
+          style={({ pressed }) => [stijl.testbalk, { paddingTop: randen.top + 4 }, pressed && { opacity: 0.85 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Testomgeving. Tik om terug te gaan naar de gewone omgeving."
+        >
+          <Text style={stijl.testbalkTekst} numberOfLines={1}>Testomgeving · tik om terug te gaan</Text>
         </Pressable>
       )}
+      <View style={[stijl.web, { paddingTop: ruimteBoven, paddingBottom: ruimteOnder }]}>
       <WebView
         key={sleutel}
         ref={web}
@@ -268,7 +309,18 @@ export default function App() {
           <View style={stijl.laden}><ActivityIndicator color={GROEN} size="large" /></View>
         )}
         renderError={() => <GeenVerbinding opnieuw={() => setSleutel((s) => s + 1)} />}
+        onLoadProgress={({ nativeEvent }) => setVoortgang(nativeEvent.progress)}
+        // Geen Safari-balk (‹ › Gereed) boven het toetsenbord.
+        hideKeyboardAccessoryView
+        keyboardDisplayRequiresUserAction={false}
       />
+      {voortgang < 1 && (
+        <View
+          pointerEvents="none"
+          style={[stijl.laadbalk, { top: laadbalkBoven + ruimteBoven, width: `${Math.max(8, voortgang * 100)}%` }]}
+        />
+      )}
+      </View>
     </View>
   );
 }
@@ -282,6 +334,7 @@ const stijl = StyleSheet.create({
   tekst: { color: 'rgba(255,255,255,0.7)', fontSize: 16, lineHeight: 23, textAlign: 'center', marginBottom: 28, maxWidth: 320 },
   knop: { backgroundColor: GROEN, borderRadius: 999, paddingVertical: 14, paddingHorizontal: 28, minHeight: 50, justifyContent: 'center' },
   knopTekst: { color: '#1A1A18', fontSize: 15, fontWeight: '600' },
-  testbalk: { backgroundColor: '#E07B5F', paddingTop: (Constants.statusBarHeight || 0) + 6, paddingBottom: 6, alignItems: 'center' },
+  testbalk: { backgroundColor: '#E07B5F', paddingBottom: 8, paddingHorizontal: 16, alignItems: 'center' },
   testbalkTekst: { color: '#1A1A18', fontSize: 13, fontWeight: '600' },
+  laadbalk: { position: 'absolute', left: 0, height: 2, backgroundColor: GROEN, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
 });

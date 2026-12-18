@@ -51,6 +51,14 @@ html.in-app img{ -webkit-user-drag:none; }
 html.in-app :is(input, textarea, select, [contenteditable], .chat-tekst){
   -webkit-touch-callout:default; -webkit-user-select:text; user-select:text;
 }
+/* Een app onderstreept zijn links niet; de accentkleur zegt al genoeg. */
+html.in-app :where(a){ text-decoration:none; }
+/* Zolang je typt, maakt de zwevende navigatie onderin plaats: anders schuift
+   hij met het toetsenbord mee over je invoer heen, wat in een app nooit
+   gebeurt. */
+html.in-app:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"]), textarea, select, [contenteditable="true"]):focus) .sidebar{
+  display:none;
+}
 /* Safari op iOS 26 negeert <meta name="theme-color"> en kleurt de balk
    boven- en onderin naar de effen background-color van html/body. Het
    verloop hieronder telt daarvoor niet mee; zonder deze kleur werd de balk
