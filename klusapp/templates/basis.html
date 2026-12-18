@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl"{% if in_app %} class="in-app"{% endif %}>
+<html lang="nl"{% if in_app %} class="in-app{% if not user.is_authenticated %} vakwerk-algemeen{% endif %}"{% endif %}>
 <head>
   <meta charset="utf-8">
   {% comment %} In de app uit de stores (in_app) niet in- en uitzoomen met twee
@@ -68,6 +68,11 @@
        static/js/app-brug.js en pushberichten/context_processors.py. {% endcomment %}
     <meta name="csrf-token" content="{{ csrf_token }}">
     <script src="{% static 'js/app-brug.js' %}" defer></script>
+    {% comment %} Paginawissels zoals in een app: de oude pagina vloeit in de
+       nieuwe over in plaats van te verdwijnen en opnieuw op te bouwen, en de
+       navigatiebalk blijft staan. Zie "OVERGANGEN IN DE APP" in app.css.
+       Alleen in de app; WebViews die dit niet kennen slaan het over. {% endcomment %}
+    <style>@view-transition{ navigation:auto; }</style>
   {% else %}
     <script src="{% static 'js/app-installeren.js' %}" defer></script>
     {% if pushmeldingen %}
@@ -125,7 +130,15 @@
     {% block hero %}{% endblock %}
     <div class="kop">
       {% block terug %}
-        <a href="{% url 'start' %}"><img class="merk" src="{% static 'img/logo-de-groene-m-licht.png' %}" alt="" width="512" height="437"></a>
+        {% comment %} In de app uit de stores (Vakwerk – HandigerAI) is de
+           app van HandigerAI en niet van één bedrijf: zolang je niet
+           ingelogd bent, staat daar het HandigerAI-logo. Na het inloggen zie
+           je het logo van je werkgever. {% endcomment %}
+        {% if in_app and not user.is_authenticated %}
+          <a href="{% url 'start' %}"><img class="merk merk-handigerai" src="{% static 'img/handigerai-logo.png' %}" alt="HandigerAI" width="1200" height="340"></a>
+        {% else %}
+          <a href="{% url 'start' %}"><img class="merk" src="{% static 'img/logo-de-groene-m-licht.png' %}" alt="" width="512" height="437"></a>
+        {% endif %}
       {% endblock %}
       <div class="koptekst">
         <h1>{% block kop %}De Groene M{% endblock %}</h1>

@@ -1,8 +1,11 @@
 {% extends "basis.html" %}
 {% block titel %}Inloggen{% endblock %}
 {% block kaartklasse %}inloggen{% endblock %}
-{% block kop %}De Groene M{% endblock %}
-{% block sub %}Uren en klussen{% endblock %}
+{% comment %} In de app (Vakwerk) een algemeen inlogscherm: je logt in met het
+   account dat je werkgever voor je heeft gemaakt, en daarna is de app van
+   jouw bedrijf (basis.html wisselt dan het logo). {% endcomment %}
+{% block kop %}{% if in_app %}Vakwerk{% else %}De Groene M{% endif %}{% endblock %}
+{% block sub %}{% if in_app %}Log in met het account van je werkgever{% else %}Uren en klussen{% endif %}{% endblock %}
 {% block inhoud %}
   <form method="post">
     {% csrf_token %}

@@ -22,6 +22,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import * as Haptics from 'expo-haptics';
 import * as SecureStore from 'expo-secure-store';
 import * as Sharing from 'expo-sharing';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -146,6 +147,7 @@ function Klusapp() {
      houdt de app de randen zelf vrij. */
   const randen = useSafeAreaInsets();
   const [voortgang, setVoortgang] = useState(1);
+  const [statusStijl, setStatusStijl] = useState('light');
   const web = useRef(null);
   const kanTerug = useRef(false);
   const [sleutel, setSleutel] = useState(0); // verhogen = WebView helemaal opnieuw laden
@@ -217,6 +219,16 @@ function Klusapp() {
     if (bericht.soort === 'meldingen-status' || bericht.soort === 'meldingen-aanzetten') {
       const stand = await meldingenStand(bericht.soort === 'meldingen-aanzetten');
       antwoordSite({ soort: 'meldingen', ...stand });
+    } else if (bericht.soort === 'statusbalk') {
+      // Licht inlogscherm (HandigerAI) → donkere klok; daarna weer licht.
+      setStatusStijl(bericht.stijl === 'dark' ? 'dark' : 'light');
+    } else if (bericht.soort === 'voel') {
+      /* Haptics, zoals in een gewone app: een tikje bij het wisselen van
+         tabblad, een bevestiging als iets is opgeslagen, een waarschuwing
+         bij een fout. De site zegt wanneer (app-brug.js). */
+      if (bericht.wat === 'tik') Haptics.selectionAsync().catch(() => {});
+      else if (bericht.wat === 'gelukt') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      else if (bericht.wat === 'fout') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
     } else if (bericht.soort === 'omgeving-wisselen' && BASIS_URL !== TEST_URL && !opTest) {
       wisselOmgeving(true);
     }
@@ -265,7 +277,7 @@ function Klusapp() {
 
   return (
     <View style={stijl.scherm}>
-      <StatusBar style={opTest ? 'dark' : 'light'} />
+      <StatusBar style={opTest ? 'dark' : statusStijl} />
       {opTest && (
         <Pressable
           onPress={() => wisselOmgeving(false)}
@@ -302,7 +314,11 @@ function Klusapp() {
         allowsInlineMediaPlayback
         mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
         contentInsetAdjustmentBehavior="never"
-        bounces={false}
+        // iOS: verend scrollen zoals elke app, en omlaag trekken om te
+        // verversen met een witte draaier op de donkere achtergrond.
+        bounces
+        pullToRefreshEnabled
+        refreshControlLightMode
         overScrollMode="never"
         startInLoadingState
         renderLoading={() => (

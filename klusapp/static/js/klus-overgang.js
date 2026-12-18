@@ -50,6 +50,17 @@ document.addEventListener("click", function (gebeurtenis) {
 
   var doel = pijl.href;
   var terugInGeschiedenis = isVorigePagina(doel);
+
+  /* In de app doet de paginaovergang het schuiven (app.css, OVERGANGEN IN
+     DE APP): meteen navigeren, zonder eerst de kaart weg te laten schuiven.
+     Dat wachten voelde als een trage knop. */
+  if (document.documentElement.classList.contains("in-app")) {
+    gebeurtenis.preventDefault();
+    sessionStorage.setItem("klus-terug-navigatie", "1");
+    if (terugInGeschiedenis) history.back();
+    else window.location.href = doel;
+    return;
+  }
   var kaart = document.querySelector(".kaart");
   var animeren = kaart && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!terugInGeschiedenis && !animeren) return;

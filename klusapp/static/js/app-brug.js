@@ -82,6 +82,20 @@
     });
   }
 
+  /* ── Voelen en drukken ──
+     Een lege touchstart-luisteraar: zonder die krijgen knoppen op iOS geen
+     :active-staat en voelt een tik als "er gebeurt niets" (app.css).
+     Daarnaast haptics via de app: een tikje bij het wisselen van tabblad,
+     een bevestiging of waarschuwing bij een melding na opslaan. */
+  document.addEventListener("touchstart", function () {}, { passive: true });
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest(".side-icon")) naarApp({ soort: "voel", wat: "tik" });
+  });
+  function meldingVoelen() {
+    if (document.querySelector(".meldingen .melding.error")) naarApp({ soort: "voel", wat: "fout" });
+    else if (document.querySelector(".meldingen .melding.success")) naarApp({ soort: "voel", wat: "gelukt" });
+  }
+
   window.addEventListener("degroenem-app", function (e) {
     var antwoord = e.detail || {};
     if (antwoord.soort === "meldingen") opMeldingen(antwoord);
@@ -89,6 +103,12 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     testschakelaar();
+    meldingVoelen();
+    // Het inlogscherm is licht (HandigerAI-stijl): dan donkere klok en batterij.
+    naarApp({
+      soort: "statusbalk",
+      stijl: document.documentElement.classList.contains("vakwerk-algemeen") ? "dark" : "light",
+    });
     blok = document.getElementById("meldingen-aan");
     if (!blok) return;
     knop = blok.querySelector("button");

@@ -9,8 +9,21 @@ APP = "Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 DeGroeneMApp/1"
 class AppModusTest(TestCase):
     def test_in_de_app_geen_zoom(self):
         antwoord = self.client.get(reverse("inloggen"), HTTP_USER_AGENT=APP)
-        self.assertContains(antwoord, 'class="in-app"')
+        self.assertContains(antwoord, 'class="in-app vakwerk-algemeen"')
         self.assertContains(antwoord, "user-scalable=no")
+
+    def test_in_de_app_algemeen_inlogscherm(self):
+        antwoord = self.client.get(reverse("inloggen"), HTTP_USER_AGENT=APP)
+        self.assertContains(antwoord, "handigerai-logo")
+        self.assertContains(antwoord, "Log in met het account van je werkgever")
+        self.assertNotContains(antwoord, 'class="merk" src="/static/img/logo-de-groene-m-licht')
+        self.assertContains(antwoord, "@view-transition")
+
+    def test_in_de_browser_inlogscherm_van_het_bedrijf(self):
+        antwoord = self.client.get(reverse("inloggen"), HTTP_USER_AGENT="Mozilla/5.0 (iPhone) Safari/605.1")
+        self.assertContains(antwoord, "logo-de-groene-m-licht")
+        self.assertNotContains(antwoord, "handigerai-logo")
+        self.assertNotContains(antwoord, "@view-transition")
 
     def test_in_de_browser_wel_zoom(self):
         antwoord = self.client.get(reverse("inloggen"), HTTP_USER_AGENT="Mozilla/5.0 (iPhone) Safari/605.1")
