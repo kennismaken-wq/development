@@ -24,7 +24,7 @@
       "package": "nl.handigerai.vakwerk",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#1D1D1B",
+        "backgroundColor": "#5B8BA2",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -45,7 +45,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#1D1D1B"
+          "backgroundColor": "#5B8BA2"
         }
       ],
       "expo-secure-store",
