@@ -209,6 +209,16 @@ class MakenTest(Basis):
         self.assertEqual({f.bijlage_id for f in publicatie.fotos.all()}, set(keuze))
         self.assertNotContains(self.client.get(reverse("publicaties")), "losse foto")
 
+    def test_post_uit_media_staat_bij_elke_klus_met_een_foto_erin(self):
+        ander, buiten = Klus.objects.create(naam="Ander"), Klus.objects.create(naam="Buiten")
+        keuze = [*(f.pk for f in self.fotos), self.foto(ander).pk, self.foto(None).pk]
+        self.client.post(reverse("publicatie_nieuw_los"), {"soort": "social", "foto": keuze})
+        post = Publicatie.objects.get()
+        for klus, verwacht in [(self.klus, [post]), (ander, [post]), (buiten, [])]:
+            antwoord = self.client.get(klus.get_absolute_url())
+            self.assertEqual(list(antwoord.context["publicaties"]), verwacht)
+        self.assertContains(self.client.get(ander.get_absolute_url()), post.get_absolute_url())
+
     def test_tijdlijn_toont_een_oude_gekozen_foto_ook_boven_het_maximum(self):
         publicatie = self.maak()
         Bijlage.objects.filter(pk=self.fotos[0].pk).update(datum=self.fotos[0].datum - timedelta(days=900))

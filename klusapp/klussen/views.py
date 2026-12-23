@@ -652,7 +652,7 @@ def klus_detail(request, pk):
             "zichtbaarheid_formulier": ZichtbaarheidForm(prefix="zicht")
             if any(los.mag_verwijderen(request.user) for los in bijlagen if not los.is_foto)
             else None,
-            "publicaties": klus.publicaties.prefetch_related("fotos__bijlage") if request.user.is_eigenaar else [],
+            "publicaties": Publicatie.objects.van_klus(klus).prefetch_related("fotos__bijlage") if request.user.is_eigenaar else [],
             "foto_formulier": KlusFotoForm(),
             "upload_url": reverse("bijlage_toevoegen"),
             "terug": request.get_full_path(),

@@ -26,6 +26,13 @@ def reel_pad(instance, bestandsnaam):
     return f"reels/{uuid.uuid4().hex}.mp4"
 
 
+class PublicatieQuerySet(models.QuerySet):
+    def van_klus(self, klus):
+        """Gemaakt bij deze klus, of vanuit Media met minstens één foto ervan."""
+        met_foto = PublicatieFoto.objects.filter(bijlage__klus=klus).values("publicatie")
+        return self.filter(models.Q(klus=klus) | models.Q(pk__in=met_foto))
+
+
 class Publicatie(models.Model):
     class Soort(models.TextChoices):
         KLANT = "klant", "Dossier voor de klant"
@@ -68,6 +75,8 @@ class Publicatie(models.Model):
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
     )
     gemaakt_op = models.DateTimeField(auto_now_add=True)
+
+    objects = PublicatieQuerySet.as_manager()
 
     class Meta:
         verbose_name = "publicatie"
