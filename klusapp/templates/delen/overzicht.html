@@ -8,10 +8,9 @@
 {% block kop %}Gedeeld{% endblock %}
 {% block sub %}Posts en dossiers{% endblock %}
 {% block inhoud %}
-  <div class="deel-ingang"><a class="knop-stil" href="{% url 'publicatie_nieuw_los' %}?soort=social">Nieuwe post van losse foto's</a></div>
   {% if publicaties %}
     {% include "delen/_lijst.html" with toon_herkomst=True %}
   {% else %}
-    <p class="leeg">Nog niets gedeeld. Open een foto bij Media en tik op de deelknop.</p>
+    <p class="leeg">Nog niets gedeeld. Kies bij Media Maak nieuwe post.</p>
   {% endif %}
 {% endblock %}

@@ -24,6 +24,8 @@ from uren import export as uren_export
 from uren import bezetting, totalen
 from uren.models import Klusdag
 
+from delen.models import Publicatie
+
 from . import afbeeldingen, bestandstypen, gesprek, kleuren, opdrachtgevers, pdf_thumbnails, volgorde, voorbeeld
 from .forms import AlleenFotosForm, BijlageForm, KlusForm, KlusFotoForm, NieuweKlusBijlagenForm, ZichtbaarheidForm
 from .models import Bijlage, Klus, Notitie
@@ -408,6 +410,7 @@ def fotos(request):
             bijlagen = bijlagen.filter(klus__actief=False)
         if soort != "altijd":
             bijlagen = bijlagen.filter(klus__soort=soort)
+    context["max_post"] = Publicatie.MAX_FOTOS[Publicatie.Soort.SOCIAL]
     context["raster_fotos"], context["meer_url"] = _fotos_tot(request, bijlagen.filter(soort=Bijlage.Soort.FOTO))
     return render(request, "klussen/fotos.html", context)
 

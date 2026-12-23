@@ -21,10 +21,17 @@ from . import beelden, reel
 from .models import Publicatie, PublicatieFoto
 
 
-def _kiesbaar(klus, publicatie=None):
-    """Waaruit je kunt kiezen: de foto's van de klus, of zonder klus de losse
-    foto's. Wat er al in zit blijft kiesbaar, ook als de foto verhuisd is."""
+# Zoveel foto's staan er hoogstens op de tijdlijn; oudere kies je in Media.
+TIJDLIJN_MAX = 300
+
+
+def _kiesbaar(klus, soort, publicatie=None):
+    """Waaruit je kunt kiezen: de foto's van de klus. Zonder klus voor een
+    post alle foto's, maar voor een klant alleen de losse: die krijgt niet
+    per ongeluk de tuin van een ander. Wat er al in zit blijft kiesbaar."""
     fotos = Bijlage.objects.filter(soort=Bijlage.Soort.FOTO)
+    if not klus and soort == Publicatie.Soort.SOCIAL:
+        return fotos
     bron = Q(klus=klus) if klus else Q(klus__isnull=True)
     if publicatie:
         bron |= Q(pk__in=publicatie.fotos.values("bijlage"))
@@ -33,7 +40,9 @@ def _kiesbaar(klus, publicatie=None):
 
 def _tijdlijn(kiesbaar, gekozen):
     """De foto's per dag, nieuwste dag eerst."""
-    fotos = list(kiesbaar.order_by("-datum", "-toegevoegd_op", "-pk"))
+    rij = list(kiesbaar.order_by("-datum", "-toegevoegd_op", "-pk")[:TIJDLIJN_MAX])
+    rij += kiesbaar.filter(pk__in=gekozen).exclude(pk__in=[foto.pk for foto in rij])
+    fotos = sorted(rij, key=_op_tijd, reverse=True)
     for foto in fotos:
         foto.gekozen = foto.pk in gekozen
     return [{"datum": dag, "fotos": list(rij)} for dag, rij in groupby(fotos, key=lambda f: f.datum)]
@@ -99,12 +108,13 @@ def vanaf_foto(request):
 
 @alleen_eigenaar
 def kiezen(request, klus_pk=None):
-    """Stap 1: foto's kiezen op de tijdlijn."""
+    """Stap 1: foto's kiezen op de tijdlijn. "Maak nieuwe post" op Media
+    (klussen/fotos.html) stuurt de keuze hier meteen heen, zonder klus."""
     klus = get_object_or_404(Klus, pk=klus_pk) if klus_pk else None
-    kiesbaar = _kiesbaar(klus)
     soort = request.POST.get("soort") or request.GET.get("soort")
     if soort not in Publicatie.Soort.values:
         soort = Publicatie.Soort.KLANT.value
+    kiesbaar = _kiesbaar(klus, soort)
     vooraf = request.GET.get("foto", "")
     aangevinkt = {int(vooraf)} if vooraf.isdecimal() and len(vooraf) < 10 else set()
     if request.method == "POST":
@@ -121,7 +131,7 @@ def kiezen(request, klus_pk=None):
             "soortnaam": Publicatie.Soort(soort).label,
             "maximum": Publicatie.MAX_FOTOS[soort],
             "dagen": _tijdlijn(kiesbaar, aangevinkt),
-            "terugpijl": f"{klus.get_absolute_url()}#media" if klus else reverse("publicaties"),
+            "terugpijl": f"{klus.get_absolute_url()}#media" if klus else reverse("fotos"),
         },
     )
 
@@ -131,7 +141,7 @@ def fotos_wijzigen(request, pk):
     """Foto's erbij of eraf. Teksten van foto's die blijven, blijven staan."""
     publicatie = get_object_or_404(Publicatie.objects.select_related("klus"), pk=pk)
     huidig = {foto.bijlage_id: foto for foto in publicatie.fotos.select_related("bijlage")}
-    kiesbaar = _kiesbaar(publicatie.klus, publicatie)
+    kiesbaar = _kiesbaar(publicatie.klus, publicatie.soort, publicatie)
     if request.method == "POST":
         gekozen = _gekozen_fotos(request, kiesbaar)
         if _aantal_klopt(request, len(gekozen), publicatie.soort):

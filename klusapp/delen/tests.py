@@ -81,6 +81,7 @@ class RechtenTest(Basis):
         # Ook niet via de gewone mediaweg.
         self.assertEqual(self.client.get(reverse("media_bestand", args=[publicatie.reel.name])).status_code, 404)
         self.assertNotContains(self.client.get(self.klus.get_absolute_url()), "Post voor social media")
+        self.assertNotContains(self.client.get(reverse("fotos")), "Maak nieuwe post")
 
     def test_eigenaar_ziet_de_ingangen(self):
         antwoord = self.client.get(self.klus.get_absolute_url())
@@ -177,12 +178,14 @@ class MakenTest(Basis):
             )
             publicatie = antwoord.context["publicatie"]
             self.assertIsNone(publicatie.klus)
-            self.assertContains(antwoord, "Losse foto")
+            self.assertContains(antwoord, "Uit Media")
             url = reverse("publicatie_fotos", args=[publicatie.pk])
             te_kiezen = {f.pk for dag in self.client.get(url).context["dagen"] for f in dag["fotos"]}
-            self.assertEqual(te_kiezen, {los.pk, nog_een.pk})
+            # Een klant krijgt niet per ongeluk de tuin van een ander.
+            los_en_klus = {los.pk, nog_een.pk, *(f.pk for f in self.fotos)}
+            self.assertEqual(te_kiezen, los_en_klus if soort == "social" else {los.pk, nog_een.pk})
             self.client.post(url, {"foto": [los.pk, nog_een.pk, self.fotos[0].pk]})
-            self.assertEqual(publicatie.fotos.count(), 2)
+            self.assertEqual(publicatie.fotos.count(), 3 if soort == "social" else 2)
             self.opslaan(publicatie, "akkoord")
             self.assertEqual(self.client.get(publicatie.get_absolute_url()).status_code, 200)
             self.assertEqual(self.client.get(reverse("publicatie_download", args=[publicatie.pk])).status_code, 200)
@@ -192,10 +195,26 @@ class MakenTest(Basis):
             )
         self.assertTrue(Bijlage.objects.filter(pk=los.pk).exists())
 
-    def test_nieuwe_post_van_losse_fotos(self):
+    def test_nieuwe_post_vanuit_media_met_alles_door_elkaar(self):
+        scherm = self.client.get(reverse("fotos"))
+        self.assertContains(scherm, "Maak nieuwe post")
+        self.assertContains(scherm, f'data-pk="{self.fotos[0].pk}"')
         los = self.foto(None)
-        self.client.post(reverse("publicatie_nieuw_los"), {"soort": "social", "foto": [los.pk, self.fotos[0].pk]})
-        self.assertEqual([f.bijlage for f in Publicatie.objects.get().fotos.all()], [los])
+        ander = self.foto(Klus.objects.create(naam="Ander"))
+        keuze = [los.pk, self.fotos[0].pk, ander.pk]
+        antwoord = self.client.post(reverse("publicatie_nieuw_los"), {"soort": "social", "foto": keuze}, follow=True)
+        self.assertTemplateUsed(antwoord, "delen/_tekst.html")  # meteen stap 2
+        publicatie = Publicatie.objects.get()
+        self.assertIsNone(publicatie.klus)
+        self.assertEqual({f.bijlage_id for f in publicatie.fotos.all()}, set(keuze))
+        self.assertNotContains(self.client.get(reverse("publicaties")), "losse foto")
+
+    def test_tijdlijn_toont_een_oude_gekozen_foto_ook_boven_het_maximum(self):
+        publicatie = self.maak()
+        Bijlage.objects.filter(pk=self.fotos[0].pk).update(datum=self.fotos[0].datum - timedelta(days=900))
+        with patch("delen.views.TIJDLIJN_MAX", 1):
+            dagen = self.client.get(reverse("publicatie_fotos", args=[publicatie.pk])).context["dagen"]
+        self.assertEqual([f.pk for dag in dagen for f in dag["fotos"]], [self.fotos[1].pk, self.fotos[0].pk])
 
     def test_vanzelf_opslaan(self):
         publicatie = self.maak()

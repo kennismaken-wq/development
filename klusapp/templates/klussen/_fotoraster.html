@@ -13,6 +13,9 @@
    op sommige Android-toestellen. Ontbreekt hij, dan valt dit terug op
    `formulier` (zo op het foto's-scherm, waar dat al AlleenFotosForm is).
 
+   Optioneel `te_kiezen`: geeft de knoppen mee wat "Maak nieuwe post" op
+   Media nodig heeft (static/js/delen.js).
+
    Elke foto heeft een eigen kaart, ook als er meer tegelijk zijn geüpload
    (tot 23-12-2026 werd zo'n upload één kaart met een collage). In de overlay
    blader je door alle foto's van het raster: _fotopopup.html leest ze uit de
@@ -39,6 +42,7 @@
       <figure class="fotokaart" id="foto-{{ foto.pk }}">
         <button type="button" data-foto="{{ forloop.counter0 }}" data-src="{% url 'media_bestand' foto.bestand.name %}"
                 data-titel="{{ foto.toonnaam }}" data-meta="{{ foto.toegevoegd_door.naam|default:"onbekend" }} · {{ foto.datum|date:"j b" }}"
+                {% if te_kiezen %}data-pk="{{ foto.pk }}" data-dag="{{ foto.datum|date:"j b" }}" data-tijd="{{ foto.datum|date:"Ymd" }}{{ foto.toegevoegd_op|date:"YmdHisu" }}"{% endif %}
                 {% if toon_klus and foto.klus %}data-klus-url="{{ foto.klus.get_absolute_url }}" data-klus-naam="{{ foto.klus.naam }}"{% endif %}
                 {% if foto|mag_weg:user %}data-verwijder="{% url 'bijlage_verwijderen' foto.pk %}"{% endif %}>
           <img src="{% url 'media_bestand' foto.thumbnail.name|default:foto.bestand.name %}"

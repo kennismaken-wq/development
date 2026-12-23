@@ -2,6 +2,12 @@
 {% block titel %}Media{% endblock %}
 {% block kop %}Media{% endblock %}
 {% block inhoud %}
+  {% comment %} Foto's kiezen gebeurt in het raster zelf (static/js/delen.js,
+     "Kiezen in Media"); Volgende gaat meteen naar stap 2 van delen. {% endcomment %}
+  {% if user.is_eigenaar %}
+    <button type="button" class="knop media-start" id="media-start" hidden>Maak nieuwe post</button>
+    <p class="uitleg media-hulp">Tik op de foto's voor je post.</p>
+  {% endif %}
   <form method="get" class="foto-zoekbalk" id="foto-zoekform">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.6" y2="16.6"/></svg>
     <input type="search" name="q" value="{{ zoek }}" placeholder="Zoek op omschrijving, klus of adres…">
@@ -23,9 +29,21 @@
     <noscript><button type="submit" form="foto-zoekform" class="knop-stil">Filteren</button></noscript>
   </div>
 
-  {% include "klussen/_fotoraster.html" with toon_klus=True %}
+  {% include "klussen/_fotoraster.html" with toon_klus=True te_kiezen=user.is_eigenaar %}
+  {% if user.is_eigenaar %}
+    <form method="post" action="{% url 'publicatie_nieuw_los' %}" class="deel-voet media-kies" id="media-kies" data-maximum="{{ max_post }}">
+      {% csrf_token %}
+      <input type="hidden" name="soort" value="social">
+      <ol class="deel-gekozen" id="deel-gekozen" aria-label="Gekozen foto's, oudste eerst" hidden></ol>
+      <div class="media-knoppen">
+        <button type="button" class="knop-stil" id="media-stop">Annuleren</button>
+        <button type="submit" class="knop"><span id="deel-aantal">Volgende</span></button>
+      </div>
+    </form>
+  {% endif %}
 
   {% load static %}
   <script src="{% static 'js/kluskiezer.js' %}"></script>
   <script src="{% static 'js/fotozoeken.js' %}"></script>
+  {% if user.is_eigenaar %}<script src="{% static 'js/delen.js' %}"></script>{% endif %}
 {% endblock %}

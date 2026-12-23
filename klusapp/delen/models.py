@@ -44,7 +44,7 @@ class Publicatie(models.Model):
     # meldt niemand zich meer; na deze tijd telt het als mislukt.
     REEL_MAX_DUUR = timedelta(minutes=10)
 
-    # Leeg: gemaakt van losse foto's uit Media, die bij geen klus horen.
+    # Leeg: gemaakt vanuit Media, met losse foto's of foto's van meer klussen.
     klus = models.ForeignKey(
         "klussen.Klus", null=True, blank=True, on_delete=models.CASCADE, related_name="publicaties"
     )
@@ -82,7 +82,7 @@ class Publicatie(models.Model):
 
     @property
     def herkomst(self):
-        return self.klus.naam if self.klus else "Losse foto's"
+        return self.klus.naam if self.klus else "Uit Media"
 
     @property
     def terug_url(self):

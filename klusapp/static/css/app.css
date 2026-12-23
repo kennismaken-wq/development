@@ -3711,6 +3711,27 @@ body.meekijken::after{
 .deel-gekozen button{ display:block; width:52px; padding:0; border:0; background:none; cursor:pointer; color:rgba(255,255,255,0.8); font-family:'Inter',sans-serif; font-size:11px; }
 .deel-gekozen img{ display:block; width:52px; height:52px; margin-bottom:.25rem; border-radius:12px; object-fit:cover; }
 @media (max-width:700px){ .deel-voet{ bottom:calc(5.6rem + env(safe-area-inset-bottom)); } }
+/* Media: "Maak nieuwe post" zet het raster in de kiesstand */
+.media-start{ margin-bottom:1rem; }
+.media-start[hidden], .media-hulp, .media-kies, body.media-kiezen .media-start{ display:none; }
+body.media-kiezen .media-hulp, body.media-kiezen .media-kies{ display:block; }
+body.media-kiezen .fotoraster :is(.weg, .fotokaart-nieuw){ display:none; }
+/* dicht vlak, anders schijnen de foto's door de knoppen */
+.media-kies{ padding:.5rem; border-radius:28px; background:#1d1f18; border:1px solid rgba(255,255,255,0.18); }
+.media-kies .deel-gekozen{ padding:.3rem; border:0; background:none; }
+.media-knoppen{ display:flex; gap:.5rem; }
+.media-knoppen .knop{ flex:1; width:auto; }
+.media-knoppen .knop-stil{ background:#33372b; }
+.fotokaart button[aria-pressed]{ position:relative; }
+.fotokaart button[aria-pressed]::after{
+  content:''; position:absolute; top:.45rem; right:.45rem; width:26px; height:26px; box-sizing:border-box; border-radius:50%;
+  background:rgba(10,10,8,0.45); border:2px solid rgba(255,255,255,0.85);
+}
+.fotokaart button[aria-pressed="true"]::after{
+  border-color:var(--accent);
+  background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1d1b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/14px no-repeat;
+}
+.fotokaart button[aria-pressed="true"] img{ opacity:.72; }
 /* stap 2: foto's naast elkaar om door te vegen, met onder elke foto
    wat erop komt */
 .deel-strook{
