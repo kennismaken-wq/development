@@ -17,4 +17,9 @@ document.querySelectorAll(".tabbladen").forEach(function (groep) {
       });
     });
   });
+
+  // Terug van een dossier of post (delen/) kom je weer op Media uit.
+  knoppen.forEach(function (knop) {
+    if (location.hash === "#" + knop.dataset.tab) knop.click();
+  });
 });

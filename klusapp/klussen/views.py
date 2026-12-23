@@ -305,7 +305,7 @@ def media_bestand(request, pad):
     # bijlage: dat bestaat niet meer, ook al staat het nog op de schijf
     # (van vóór 03-10-2026, B2). Profielfoto's hebben geen regel en vallen
     # hier dus niet onder.
-    if eigenaar_bijlage is None and pad.startswith(("bijlagen/", "thumbnails/")):
+    if eigenaar_bijlage is None and pad.startswith(("bijlagen/", "thumbnails/", "reels/")):
         raise Http404
     # inline, niet attachment: een pdf moet in de browser te bekijken zijn
     # zonder eerst gedownload te worden. naam blijft gezet zodat "bewaren als"
@@ -676,6 +676,7 @@ def klus_detail(request, pk):
             "zichtbaarheid_formulier": ZichtbaarheidForm(prefix="zicht")
             if any(los.mag_verwijderen(request.user) for los in bijlagen if not los.is_foto)
             else None,
+            "publicaties": klus.publicaties.all() if request.user.is_eigenaar else [],
             "foto_formulier": KlusFotoForm(),
             "upload_url": reverse("bijlage_toevoegen"),
             "terug": request.get_full_path(),

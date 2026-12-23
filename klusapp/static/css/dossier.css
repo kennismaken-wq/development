@@ -1,0 +1,21 @@
+/* De openbare dossierpagina voor de klant (templates/delen/dossier.html). */
+*{ box-sizing:border-box; }
+body{ margin:0; background:#1D1D1B; color:#fff; font-family:'Inter',sans-serif; line-height:1.55; }
+main{ max-width:1000px; margin:0 auto; padding:2rem 1rem 4rem; }
+header{ max-width:620px; margin:0 auto 2rem; text-align:center; }
+.logo{ width:110px; height:auto; }
+h1{ font-family:'Fraunces',serif; font-weight:600; font-size:clamp(1.8rem, 6vw, 2.8rem); line-height:1.15; margin:1rem 0 .6rem; overflow-wrap:anywhere; }
+header p{ color:rgba(255,255,255,0.8); overflow-wrap:anywhere; }
+.download{
+  display:inline-flex; align-items:center; min-height:48px; padding:.7rem 1.5rem; margin-top:.6rem;
+  border-radius:999px; background:#95BF1D; color:#1A1A18; font-weight:600; text-decoration:none;
+}
+video{ display:block; width:100%; max-width:380px; margin:0 auto 2rem; border-radius:20px; background:#000; }
+.fotos{ columns:2 340px; column-gap:1rem; }
+figure{ margin:0 0 1rem; break-inside:avoid; border-radius:20px; overflow:hidden; background:rgba(255,255,255,0.07); }
+figure img{ display:block; width:100%; height:auto; }
+figcaption{ padding:.75rem 1rem .85rem; font-size:15px; overflow-wrap:anywhere; }
+.label{
+  display:inline-block; margin-right:.55rem; padding:.1rem .65rem; border-radius:999px;
+  background:#95BF1D; color:#1A1A18; font-size:13px; font-weight:600;
+}

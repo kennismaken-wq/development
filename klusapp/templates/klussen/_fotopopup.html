@@ -26,8 +26,8 @@
      - pdf op een telefoon: die kan dat in een pagina niet (Android) of
        slecht (iPhone), dus een kaartje met Openen, Downloaden en Delen;
      - Word, Excel en de rest: een kaartje met Downloaden en Delen.
-   Downloaden en delen werken alleen voor documenten. Bij klusfoto's tonen
-   ze nog de melding hieronder: dat hoort bij de social-mediamodule. {% endcomment %}
+   Delen van een klusfoto geeft de eigenaar een keuze: de foto zelf, een
+   dossier voor de klant of een post voor social media (delen/). {% endcomment %}
 <dialog id="foto-popup" class="foto-popup">
   <div class="foto-popup-kaart glas">
     <div class="foto-popup-afbeelding">
@@ -58,6 +58,13 @@
         <a id="foto-popup-klus" class="knop knop-klein foto-popup-klus-knop" href="">Bekijk klus</a>
       </p>
     </div>
+    {% if user.is_eigenaar %}
+      <div id="foto-popup-deelkeuze" class="foto-popup-deelkeuze" data-url="{% url 'publicatie_vanaf_foto' %}" hidden>
+        <button type="button" id="foto-popup-deel-foto" class="knop-stil">Alleen deze foto</button>
+        <a class="knop-stil" data-soort="klant" href="">Dossier voor de klant</a>
+        <a class="knop-stil" data-soort="social" href="">Post voor social media</a>
+      </div>
+    {% endif %}
     <div class="foto-popup-acties">
       <a id="foto-popup-openen" class="knop-stil foto-popup-openen" href="" target="_blank" rel="noopener" hidden>Openen</a>
       <button type="button" id="foto-popup-verwijderen" class="foto-popup-knop" aria-label="Verwijderen" title="Verwijderen" hidden>
@@ -100,6 +107,8 @@
     var bestandKaart = document.getElementById("foto-popup-bestand");
     var extensieEl = document.getElementById("foto-popup-extensie");
     var openenKnop = document.getElementById("foto-popup-openen");
+    var deelKeuze = document.getElementById("foto-popup-deelkeuze"); // alleen bij de eigenaar
+    var deelFoto = document.getElementById("foto-popup-deel-foto");
 
     // Alleen een computer met een ingebouwde pdf-lezer toont een pdf in de
     // overlay. Android heeft die lezer niet; een iPhone zegt van wel, maar
@@ -141,6 +150,8 @@
       huidigeIndex = index;
       var item = huidigeItems[index];
       var soort = item.soort || "foto";
+      // Een klusfoto heet op de server een uuid; geef hem een leesbare naam.
+      var naam = item.downloadbaar ? (item.naam || "") : (item.titel || "foto").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60).trim() + ".jpg";
       var inBeeld = soort === "foto" ? "foto" : (soort === "pdf" && pdfInOverlay ? "pdf" : "kaart");
 
       img.hidden = inBeeld !== "foto";
@@ -162,12 +173,19 @@
       titelEl.textContent = item.titel;
       metaEl.textContent = item.meta;
       download.href = item.src;
-      if (item.downloadbaar) { download.setAttribute("download", item.naam || ""); }
-      else { download.removeAttribute("download"); }
-      delenKnop.hidden = !!item.downloadbaar && !kanDelen;
+      download.setAttribute("download", naam);
+      var metKeuze = !!deelKeuze && !item.downloadbaar;
+      delenKnop.hidden = !kanDelen && !metKeuze;
+      if (deelKeuze) {
+        deelKeuze.hidden = true;
+        deelFoto.hidden = !kanDelen;
+        deelKeuze.querySelectorAll("a").forEach(function (link) {
+          link.href = deelKeuze.dataset.url + "?soort=" + link.dataset.soort + "&src=" + encodeURIComponent(item.src);
+        });
+      }
 
       klaarVoorDelen = null;
-      if (item.downloadbaar && kanDelen) {
+      if (kanDelen) {
         fetch(item.src)
           .then(function (r) { if (!r.ok) throw new Error(); return r.blob(); })
           .then(function (blob) {
@@ -175,7 +193,7 @@
             // Word, Excel en tekst komen als neutraal type binnen (download,
             // zie klussen.bestandstypen); het delen-menu van een telefoon wil
             // het echte type, dus dat leiden we af uit de naam.
-            var naam = item.naam || item.titel;
+            naam = naam || item.titel;
             var type = blob.type === "application/octet-stream" ? (TYPE_VAN[(naam.split(".").pop() || "").toLowerCase()] || blob.type) : blob.type;
             klaarVoorDelen = new File([blob], naam, { type: type });
           })
@@ -295,18 +313,12 @@
       if (e.target === this) fotoPopupSluiten();
     });
 
-    // Downloaden en delen van klusfoto's werken nog niet — dat hoort bij de
-    // social-mediamodule. Voor documenten wel.
-    download.addEventListener("click", function (e) {
-      if (huidigeItems[huidigeIndex].downloadbaar) return;
-      e.preventDefault();
-      alert("Downloaden kan nog niet. Deze functie komt in een volgende fase.");
-    });
     delenKnop.addEventListener("click", function () {
-      if (!huidigeItems[huidigeIndex].downloadbaar) {
-        alert("Delen kan nog niet. Deze functie komt in een volgende fase.");
-        return;
-      }
+      if (deelKeuze && !huidigeItems[huidigeIndex].downloadbaar) deelKeuze.hidden = !deelKeuze.hidden;
+      else deelBestand();
+    });
+    if (deelFoto) deelFoto.addEventListener("click", deelBestand);
+    function deelBestand() {
       if (!klaarVoorDelen) {
         alert("Het bestand wordt nog opgehaald. Probeer het zo nog eens.");
         return;
@@ -319,6 +331,6 @@
         .catch(function () {
           // geannuleerd door de gebruiker: niets aan de hand
         });
-    });
+    }
   })();
 </script>

@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "team",
     "ideeen",
     "klanten",
+    "delen",
 ]
 
 MIDDLEWARE = [

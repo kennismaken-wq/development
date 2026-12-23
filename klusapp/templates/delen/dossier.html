@@ -1,0 +1,37 @@
+{% load static %}<!doctype html>
+{% comment %} Wat de klant ziet, zonder inloggen. Los van basis.html: geen
+   navigatie, geen app-scripts. Bewust geen adres, klusnaam of namen van
+   medewerkers: een link kan worden doorgestuurd. {% endcomment %}
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1D1D1B">
+  <title>{{ publicatie.titel|default:"Uw foto's" }} · De Groene M</title>
+  <link rel="icon" href="{% static 'img/favicon.png' %}" sizes="32x32">
+  <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'css/dossier.css' %}">
+</head>
+<body>
+  <main>
+    <header>
+      <img class="logo" src="{% static 'img/logo-de-groene-m-licht.png' %}" alt="De Groene M" width="512" height="437">
+      <h1>{{ publicatie.titel|default:"Uw foto's" }}</h1>
+      {% if publicatie.tekst %}<p>{{ publicatie.tekst|linebreaksbr }}</p>{% endif %}
+      <a class="download" href="{% url 'dossier_download' publicatie.sleutel %}">Alles downloaden</a>
+    </header>
+    {% if publicatie.reel_stand == "klaar" %}
+      <video src="{% url 'dossier_video' publicatie.sleutel %}" controls playsinline preload="metadata"></video>
+    {% endif %}
+    <div class="fotos">
+      {% for foto in fotos %}
+        <figure>
+          <img src="{% url 'dossier_foto' publicatie.sleutel foto.pk %}" alt="{{ foto.tekst|default:'Foto van uw tuin' }}" loading="lazy">
+          {% if foto.label or foto.tekst %}<figcaption>{% if foto.label %}<span class="label">{{ foto.get_label_display }}</span>{% endif %}{{ foto.tekst }}</figcaption>{% endif %}
+        </figure>
+      {% endfor %}
+    </div>
+  </main>
+</body>
+</html>

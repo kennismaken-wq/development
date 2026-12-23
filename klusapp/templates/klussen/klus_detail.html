@@ -154,6 +154,21 @@
 
 
     <div class="tabblad-paneel" data-tab="media" hidden>
+      {% comment %} Dossier voor de klant of post voor social media (delen/):
+         alleen de eigenaar brengt foto's naar buiten. {% endcomment %}
+      {% if user.is_eigenaar and foto_posts %}
+        <div class="deel-ingang">
+          <a class="knop-stil" href="{% url 'publicatie_nieuw' klus.pk %}?soort=klant">Dossier voor de klant</a>
+          <a class="knop-stil" href="{% url 'publicatie_nieuw' klus.pk %}?soort=social">Post voor social media</a>
+        </div>
+      {% endif %}
+      {% if publicaties %}
+        <ul class="deel-overzicht">
+          {% for publicatie in publicaties %}
+            <li><a href="{{ publicatie.get_absolute_url }}"><span>{{ publicatie.titel|default:publicatie.get_soort_display }}<small>{% if publicatie.is_social %}Social media{% else %}Klant{% endif %} · {{ publicatie.gemaakt_op|date:"j b" }}</small></span><span class="soort-badge">{% if publicatie.akkoord %}Akkoord{% else %}Concept{% endif %}</span></a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
       {% include "klussen/_fotoraster.html" with klus_pk=klus.pk %}
     </div>
   </div>

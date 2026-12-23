@@ -47,6 +47,14 @@ waarbij alleen een eigenaar toestemming kan geven, en het scherm
 `/claude/` (via Mijn profiel) met uitleg en intrekken. Alleen lezen. Zie
 CONTEXT.md §1.
 
+**Socialmediamodule (optionele uitbreiding, SPEC §4):** staat in `delen/`. De
+eigenaar kiest foto's van een klus en maakt er een dossier voor de klant van
+(openbare link, `/dossier/<sleutel>/`) of een post voor social media (beelden
+met logo, voor/na en tekst, plus een reel). Niets gaat naar buiten zonder
+akkoord, en elke wijziging haalt het akkoord weg. Automatisch posten zit er
+bewust niet in. Een reel wordt in een los proces gemaakt (`manage.py
+maak_reel`), met de ffmpeg uit het pakket `imageio-ffmpeg`.
+
 Wat nog open staat, is geen contractpunt maar komt wel uit de contractreview
 (SPEC §8) en uit dat gesprek:
 

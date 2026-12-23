@@ -86,6 +86,7 @@ urlpatterns = [
     path("", include("team.urls")),
     path("", include("ideeen.urls")),
     path("", include("klanten.urls")),
+    path("", include("delen.urls")),
     *nog_te_bouwen,
     path("beheer/", admin.site.urls),
 ]
