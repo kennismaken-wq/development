@@ -20,6 +20,10 @@ BEELDEN_PER_SECONDE = 25
 
 GROEN = (149, 191, 29)
 INKT = (29, 29, 27)
+# De gloed onder de tekst loopt van donkergroen naar bijna zwart.
+GLOED_GROEN = (84, 122, 14)
+GLOED_ZWART = (12, 22, 5)
+GLOED = 420  # zoveel hoger dan de tekst begint hij
 RAND = 64
 # Onderin een reel staan de naam, tekst en knoppen van Instagram.
 ONDER = {POST: 64, REEL: 380}
@@ -88,6 +92,17 @@ def _op_maat(foto, maat):
     return achtergrond
 
 
+def _gloed(breedte, hoogte, tekst_vanaf):
+    """(kleur, masker): bovenaan onzichtbaar, op volle sterkte vanaf de tekst."""
+    kleur, masker = Image.new("RGB", (1, hoogte)), Image.new("L", (1, hoogte))
+    for y in range(hoogte):
+        deel = min(1, y / max(1, tekst_vanaf))
+        zacht = deel * deel * (3 - 2 * deel)  # geen zichtbare rand
+        masker.putpixel((0, y), round(255 * 0.88 * zacht))
+        kleur.putpixel((0, y), tuple(round(g + (z - g) * zacht**2) for g, z in zip(GLOED_GROEN, GLOED_ZWART)))
+    return kleur.resize((breedte, hoogte)), masker.resize((breedte, hoogte))
+
+
 def maak_beeld(pad, maat=POST, label="", tekst="", titel=""):
     """Eén beeld als RGB-afbeelding."""
     with Image.open(pad) as geopend:
@@ -104,13 +119,11 @@ def maak_beeld(pad, maat=POST, label="", tekst="", titel=""):
         blokken += [(regel, font, 62) for regel in _regels(tekst, font, breedte - 2 * RAND, 4)]
 
     if blokken:
-        # Donker verloop achter de tekst, anders valt wit weg tegen lucht.
+        # Een groen-zwarte gloed van onderen, anders valt wit weg tegen lucht.
         begin = hoogte - ONDER[maat] - sum(h for _, _, h in blokken)
-        top = max(0, begin - 200)
-        verloop = Image.linear_gradient("L").resize((breedte, begin - top + 60))
-        masker = Image.new("L", (breedte, hoogte - top), 255)
-        masker.paste(verloop, (0, 0))
-        beeld.paste(Image.new("RGB", masker.size, INKT), (0, top), masker.point(lambda w: int(w * 0.72)))
+        top = max(0, begin - GLOED)
+        kleur, masker = _gloed(breedte, hoogte - top, begin - top)
+        beeld.paste(kleur, (0, top), masker)
         teken = ImageDraw.Draw(beeld)
         y = begin
         for regel, font, regelhoogte in blokken:
