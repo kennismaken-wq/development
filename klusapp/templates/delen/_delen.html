@@ -3,9 +3,8 @@
 {% if publicatie.akkoord %}
   <p class="deel-akkoord">Akkoord van {{ publicatie.akkoord_door.naam|default:"onbekend" }} · {{ publicatie.akkoord_op|date:"j F, H:i" }}</p>
   {% if publicatie.is_social %}
-    <p class="uitleg">{% if publicatie.tekst %}Kopieer eerst de tekst. Deel daarna naar Instagram en plak hem erbij.{% else %}Deel naar Instagram en plaats het daar zelf.{% endif %}</p>
+    <p class="uitleg">Deel naar Instagram en plaats het daar zelf.</p>
     <div class="deel-acties" id="deel-social" data-naam="de-groene-m">
-      {% if publicatie.tekst %}<button type="button" class="knop-stil" data-kopieer="{{ publicatie.tekst }}">Tekst kopiëren</button>{% endif %}
       <button type="button" class="knop" data-deel="beelden">Foto's delen</button>
       {% if publicatie.reel_nu == "klaar" %}<button type="button" class="knop" data-deel="reel" data-reel="{% url 'publicatie_reel' publicatie.pk %}">Reel delen</button>{% endif %}
       <a class="knop-stil" href="{% url 'publicatie_download' publicatie.pk %}">Downloaden</a>
@@ -37,7 +36,7 @@
   {% endfor %}
 </div>
 {% if publicatie.titel and not publicatie.is_social %}<h2 class="sectiekop">{{ publicatie.titel }}</h2>{% endif %}
-{% if publicatie.tekst %}<p class="deel-tekst">{{ publicatie.tekst|linebreaksbr }}</p>{% endif %}
+{% if publicatie.tekst and not publicatie.is_social %}<p class="deel-tekst">{{ publicatie.tekst|linebreaksbr }}</p>{% endif %}
 
 {% if not publicatie.akkoord %}
   <form method="post" action="{% url 'publicatie_opslaan' publicatie.pk %}" class="deel-slot">

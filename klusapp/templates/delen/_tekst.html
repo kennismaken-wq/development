@@ -1,4 +1,4 @@
-{% comment %} Stap 2: wat er op en bij de foto's komt. Alles mag leeg blijven.
+{% comment %} Stap 2: wat er op de foto's komt, en bij een klant een bericht erbij. Alles mag leeg blijven.
    static/js/delen.js slaat op terwijl je bezig bent en ververst het
    voorbeeld; Volgende slaat ook zelf op, dus het werkt ook zonder. {% endcomment %}
 <form method="post" action="{% url 'publicatie_opslaan' publicatie.pk %}" id="deel-formulier">
@@ -26,8 +26,10 @@
     <label for="deel-titel">Titel</label>
     <input type="text" id="deel-titel" name="titel" maxlength="80" value="{{ publicatie.titel }}">
   {% endif %}
-  <label for="deel-tekst">{% if publicatie.is_social %}Tekst onder de post{% else %}Bericht aan de klant{% endif %}</label>
-  <textarea id="deel-tekst" name="tekst" rows="3" maxlength="2200" data-dicteer>{{ publicatie.tekst }}</textarea>
+  {% if not publicatie.is_social %}
+    <label for="deel-tekst">Bericht aan de klant</label>
+    <textarea id="deel-tekst" name="tekst" rows="3" maxlength="2200" data-dicteer>{{ publicatie.tekst }}</textarea>
+  {% endif %}
   <div class="deel-slot">
     <button type="submit" name="actie" value="verder" class="knop">Volgende</button>
     <p class="deel-status" id="deel-status" role="status"></p>

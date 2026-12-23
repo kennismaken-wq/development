@@ -4,7 +4,7 @@
   {% for publicatie in publicaties %}
     <li><a href="{{ publicatie.get_absolute_url }}">
       {% with eerste=publicatie.fotos.all.0 %}{% if eerste %}<img src="{% url 'media_bestand' eerste.bijlage.thumbnail.name|default:eerste.bijlage.bestand.name %}" alt="" loading="lazy">{% endif %}{% endwith %}
-      <span class="deel-naam">{{ publicatie.titel|default:publicatie.tekst|default:publicatie.get_soort_display|truncatechars:50 }}<small>{% if publicatie.is_social %}Social media{% else %}Klant{% endif %}{% if toon_herkomst %} · {{ publicatie.herkomst }}{% endif %} · {{ publicatie.gemaakt_op|date:"j b" }}</small></span>
+      <span class="deel-naam">{% if publicatie.is_social %}{{ publicatie.titel|default:publicatie.get_soort_display }}{% else %}{{ publicatie.titel|default:publicatie.tekst|default:publicatie.get_soort_display|truncatechars:50 }}{% endif %}<small>{% if publicatie.is_social %}Social media{% else %}Klant{% endif %}{% if toon_herkomst %} · {{ publicatie.herkomst }}{% endif %} · {{ publicatie.gemaakt_op|date:"j b" }}</small></span>
       <span class="soort-badge">{% if publicatie.akkoord %}Akkoord{% else %}Concept{% endif %}</span>
     </a></li>
   {% endfor %}

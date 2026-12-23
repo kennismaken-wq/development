@@ -210,9 +210,10 @@ def _inhoud(publicatie):
 
 def _bewaar_inhoud(request, publicatie):
     oud = _inhoud(publicatie)
-    # Het titelveld staat er alleen als er al een titel was.
+    # Het titelveld staat er alleen als er al een titel was, de tekst alleen
+    # bij een klant: Instagram neemt een meegestuurde tekst niet over.
     publicatie.titel = request.POST.get("titel", publicatie.titel).strip()[:80]
-    publicatie.tekst = request.POST["tekst"].replace("\r\n", "\n").strip()[:2200]
+    publicatie.tekst = request.POST.get("tekst", publicatie.tekst).replace("\r\n", "\n").strip()[:2200]
     publicatie.save(update_fields=["titel", "tekst"])
 
     plek = {waarde: nummer for nummer, waarde in enumerate(request.POST.getlist("volgorde"))}
@@ -244,7 +245,7 @@ def opslaan(request, pk):
                 return JsonResponse({"akkoord": True}, status=409)
             messages.error(request, "Hier staat al akkoord op. Kies eerst Wijzigen.")
             return redirect(publicatie)
-        if "tekst" in request.POST:
+        if "volgorde" in request.POST:
             _bewaar_inhoud(request, publicatie)
 
         if actie == "vanzelf":
@@ -379,8 +380,6 @@ def _zip(publicatie, naam):
         if publicatie.reel_stand == Publicatie.ReelStand.KLAAR and publicatie.reel:
             with publicatie.reel.open("rb") as video:
                 pak.writestr("reel.mp4", video.read())
-        if publicatie.is_social and publicatie.tekst:
-            pak.writestr("tekst.txt", publicatie.tekst)
     tijdelijk.seek(0)
     return FileResponse(tijdelijk, as_attachment=True, filename=f"{naam}.zip", content_type="application/zip")
 

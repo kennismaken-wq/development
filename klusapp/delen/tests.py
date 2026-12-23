@@ -140,20 +140,33 @@ class MakenTest(Basis):
         self.client.post(url, {"foto": [f.pk for f in alle]})
         self.assertEqual([f.bijlage for f in publicatie.fotos.all()], [self.fotos[1], self.fotos[0], oud])
 
+    def test_alleen_een_klant_krijgt_een_tekst_erbij(self):
+        klant, social = self.maak("klant"), self.maak("social")
+        self.assertContains(self.client.get(klant.get_absolute_url()), 'name="tekst"')
+        self.assertNotContains(self.client.get(social.get_absolute_url()), 'name="tekst"')
+        # Zonder dat veld worden de labels en teksten op de foto's wel bewaard.
+        foto = social.fotos.first()
+        self.client.post(
+            reverse("publicatie_opslaan", args=[social.pk]),
+            {"actie": "verder", "volgorde": [foto.pk], f"label-{foto.pk}": "na", f"tekst-{foto.pk}": "Klaar"},
+        )
+        foto.refresh_from_db()
+        self.assertEqual((foto.label, foto.tekst), ("na", "Klaar"))
+
     def test_drie_stappen(self):
-        publicatie = self.maak("social")
+        publicatie = self.maak()
         url = publicatie.get_absolute_url()
         self.assertTemplateUsed(self.client.get(url), "delen/_tekst.html")
         antwoord = self.opslaan(publicatie, "verder", tekst="Klaar")
         self.assertRedirects(antwoord, f"{url}?stap=3")
         controle = self.client.get(f"{url}?stap=3")
         self.assertTemplateUsed(controle, "delen/_delen.html")
-        self.assertNotContains(controle, "data-deel=")
+        self.assertNotContains(controle, "mailto:")
         # Stap 3 stuurt alleen een actie mee: de tekst blijft staan.
         self.client.post(reverse("publicatie_opslaan", args=[publicatie.pk]), {"actie": "akkoord"})
         publicatie.refresh_from_db()
         self.assertEqual((publicatie.tekst, publicatie.akkoord), ("Klaar", True))
-        self.assertContains(self.client.get(url), 'data-deel="beelden"')
+        self.assertContains(self.client.get(url), "mailto:")
 
     def test_losse_foto_zonder_klus_de_hele_weg(self):
         los, nog_een = self.foto(None), self.foto(None)
@@ -262,12 +275,11 @@ class AkkoordTest(Basis):
         publicatie = self.maak("social")
         url = reverse("publicatie_download", args=[publicatie.pk])
         self.assertEqual(self.client.get(url).status_code, 404)
-        self.opslaan(publicatie, "akkoord", tekst="Bijschrift 🌿")
+        self.opslaan(publicatie, "akkoord")
         antwoord = self.client.get(url)
         with zipfile.ZipFile(BytesIO(b"".join(antwoord.streaming_content))) as pak:
-            self.assertEqual(pak.namelist(), ["01.jpg", "02.jpg", "tekst.txt"])
+            self.assertEqual(pak.namelist(), ["01.jpg", "02.jpg"])
             self.assertEqual(Image.open(pak.open("01.jpg")).size, beelden.POST)
-            self.assertEqual(pak.read("tekst.txt").decode(), "Bijschrift 🌿")
 
     def test_na_akkoord_verandert_opslaan_niets(self):
         publicatie = self.maak()
