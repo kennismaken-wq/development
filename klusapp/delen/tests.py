@@ -421,5 +421,16 @@ class BeeldTest(Basis):
                 beeld = beelden.maak_beeld(pad, doel, "Voor", "woord " * 60, "Hottentottententententoonstelling" * 3)
                 self.assertEqual(beeld.size, doel)
 
+    def test_wit_blijft_leesbaar_op_een_lichte_foto(self):
+        with tempfile.TemporaryDirectory() as map_naam:
+            pad = Path(map_naam) / "licht.jpg"
+            Image.new("RGB", (3000, 1000), "white").save(pad)
+            for doel in (beelden.POST, beelden.REEL):
+                beeld = beelden.maak_beeld(pad, doel, "Voor", "Een regel tekst")
+                # Links van de kop en van de naam: daar staat alleen de foto.
+                for y in (beelden.BOVEN[doel] + 60, beelden.ONDER[doel] - 40):
+                    self.assertLessEqual(max(beeld.getpixel((20, y))), beelden.HOOGSTENS + 6)
+                self.assertGreater(min(beeld.getpixel((20, doel[1] // 2 + 100))), 140)
+
     def test_emoji_gaan_van_het_beeld_af(self):
         self.assertEqual(beelden.zonder_emoji("Klaar 🌿 voor € 5 ❤️!"), "Klaar voor € 5 !")
