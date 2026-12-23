@@ -45,7 +45,7 @@
       <p class="uitleg" role="status" id="deel-reel" data-stand="{% url 'publicatie_reel_stand' publicatie.pk %}">De {% if publicatie.is_social %}reel{% else %}video{% endif %} wordt gemaakt. Dat duurt ongeveer een minuut.</p>
     {% elif publicatie.reel_nu != "klaar" and reel_mag %}
       {% if publicatie.reel_nu == "mislukt" %}<p class="fout">De video maken is niet gelukt. Probeer het nog eens.</p>{% endif %}
-      <button type="submit" name="actie" value="reel" class="knop-stil">{% if publicatie.is_social %}Ook een reel maken{% else %}Ook een video maken{% endif %}</button>
+      <button type="submit" name="actie" value="reel" class="knop-stil deel-reelknop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.8l6-3.3v9l-6-3.3z"/></svg><span>{% if publicatie.is_social %}Ook een reel maken{% else %}Ook een video maken{% endif %}</span></button>
     {% endif %}
     <button type="submit" name="actie" value="akkoord" class="knop"{% if publicatie.reel_nu == "bezig" or not fotos %} disabled{% endif %}>Akkoord</button>
   </form>

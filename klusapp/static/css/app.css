@@ -3647,6 +3647,8 @@ body.meekijken::after{
 .deel-slot{ margin-top:1.8rem; }
 .deel-slot .knop:disabled, .deel-acties .knop:disabled{ opacity:.5; cursor:default; }
 .deel-slot .knop-stil{ width:100%; min-height:50px; margin-bottom:.7rem; }
+.deel-reelknop{ display:flex; align-items:center; justify-content:center; gap:.55rem; }
+.deel-reelknop svg{ width:21px; height:21px; flex-shrink:0; }
 /* waar je bent: 1 Foto's, 2 Tekst, 3 Delen, met een lijn ertussen */
 .deel-stappen{ list-style:none; margin:0 0 1.2rem; padding:0; display:flex; }
 .deel-stappen li{ flex:1; position:relative; text-align:center; font-size:12.5px; font-weight:600; color:rgba(255,255,255,0.62); }
