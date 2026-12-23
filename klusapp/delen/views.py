@@ -2,10 +2,11 @@ import re
 import tempfile
 import zipfile
 from itertools import groupby
-from urllib.parse import quote, unquote, urlencode, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -20,9 +21,19 @@ from . import beelden, reel
 from .models import Publicatie, PublicatieFoto
 
 
-def _fotos_per_week(klus, gekozen):
-    """Alle foto's van de klus, nieuwste week eerst."""
-    fotos = list(klus.bijlagen.filter(soort=Bijlage.Soort.FOTO).order_by("-datum", "-toegevoegd_op"))
+def _kiesbaar(klus, publicatie=None):
+    """Waaruit je kunt kiezen: de foto's van de klus, of zonder klus de losse
+    foto's. Wat er al in zit blijft kiesbaar, ook als de foto verhuisd is."""
+    fotos = Bijlage.objects.filter(soort=Bijlage.Soort.FOTO)
+    bron = Q(klus=klus) if klus else Q(klus__isnull=True)
+    if publicatie:
+        bron |= Q(pk__in=publicatie.fotos.values("bijlage"))
+    return fotos.filter(bron)
+
+
+def _fotos_per_week(kiesbaar, gekozen):
+    """Nieuwste week eerst."""
+    fotos = list(kiesbaar.order_by("-datum", "-toegevoegd_op"))
     for foto in fotos:
         foto.gekozen = foto.pk in gekozen
     return [
@@ -31,13 +42,11 @@ def _fotos_per_week(klus, gekozen):
     ]
 
 
-def _gekozen_fotos(request, klus):
+def _gekozen_fotos(request, kiesbaar):
     """De aangevinkte foto's, oudste eerst: zo loopt het van voor naar na.
-    Alleen foto's van deze klus, wat er ook in het formulier staat."""
+    Alleen uit wat er te kiezen was, wat er ook in het formulier staat."""
     pks = [int(pk) for pk in request.POST.getlist("foto") if pk.isdigit() and len(pk) < 10]
-    return list(
-        klus.bijlagen.filter(soort=Bijlage.Soort.FOTO, pk__in=pks).order_by("datum", "toegevoegd_op", "pk")
-    )
+    return list(kiesbaar.filter(pk__in=pks).order_by("datum", "toegevoegd_op", "pk"))
 
 
 def _aantal_klopt(request, aantal, soort):
@@ -51,40 +60,62 @@ def _aantal_klopt(request, aantal, soort):
     return False
 
 
+def _maak(request, klus, soort, fotos):
+    with transaction.atomic():
+        nieuw = Publicatie.objects.create(klus=klus, soort=soort, gemaakt_door=request.user)
+        PublicatieFoto.objects.bulk_create(
+            PublicatieFoto(publicatie=nieuw, bijlage=foto, volgorde=nummer) for nummer, foto in enumerate(fotos)
+        )
+    return nieuw
+
+
 @alleen_eigenaar
 @require_GET
-def vanaf_foto(request):
-    """De deelknop in de foto-overlay (klussen/_fotopopup.html) kent alleen het
-    adres van de foto. Hier zoeken we de klus erbij, met de foto aangevinkt."""
-    wortel = reverse("media_bestand", args=["x"])[:-1]
-    pad = unquote(urlsplit(request.GET.get("src", "")).path).removeprefix(wortel)
-    foto = get_object_or_404(Bijlage, bestand=pad, soort=Bijlage.Soort.FOTO)
-    if foto.klus_id is None:
-        messages.error(request, "Deze foto hangt niet aan een klus. Een dossier of post maak je bij een klus.")
-        return redirect("fotos")
-    vraag = urlencode({"soort": request.GET.get("soort", ""), "foto": foto.pk})
-    return redirect(f"{reverse('publicatie_nieuw', args=[foto.klus_id])}?{vraag}")
+def overzicht(request):
+    """Alles wat gedeeld is of nog klaarstaat, ook wat bij geen klus hoort."""
+    return render(
+        request,
+        "delen/overzicht.html",
+        {"publicaties": Publicatie.objects.select_related("klus").prefetch_related("fotos__bijlage")[:200]},
+    )
 
 
 @alleen_eigenaar
-def kiezen(request, klus_pk):
-    klus = get_object_or_404(Klus, pk=klus_pk)
+@require_POST
+def vanaf_foto(request):
+    """De deelknop in de foto-overlay (klussen/_fotopopup.html): meteen naar
+    het maakscherm met deze foto erin, ook als hij bij geen klus hoort. De
+    overlay kent alleen het adres van de foto."""
+    wortel = reverse("media_bestand", args=["x"])[:-1]
+    pad = unquote(urlsplit(request.POST.get("src", "")).path).removeprefix(wortel)
+    foto = get_object_or_404(Bijlage, bestand=pad, soort=Bijlage.Soort.FOTO)
+    soort = request.POST.get("soort")
+    if soort not in Publicatie.Soort.values:
+        soort = Publicatie.Soort.SOCIAL
+    # Eerder geopend en niets mee gedaan? Dan diezelfde, anders staat het
+    # overzicht vol lege concepten.
+    ongebruikt = (
+        Publicatie.objects.filter(soort=soort, titel="", tekst="", akkoord_op=None, reel_stand="")
+        .annotate(aantal=Count("fotos"))
+        .filter(aantal=1, pk__in=PublicatieFoto.objects.filter(bijlage=foto, tekst="", label="").values("publicatie"))
+        .first()
+    )
+    return redirect(ongebruikt or _maak(request, foto.klus, soort, [foto]))
+
+
+@alleen_eigenaar
+def kiezen(request, klus_pk=None):
+    klus = get_object_or_404(Klus, pk=klus_pk) if klus_pk else None
+    kiesbaar = _kiesbaar(klus)
     soort = request.POST.get("soort") or request.GET.get("soort")
     if soort not in Publicatie.Soort.values:
         soort = Publicatie.Soort.KLANT.value
-    vooraf = request.GET.get("foto", "")
-    aangevinkt = {int(vooraf)} if vooraf.isdigit() and len(vooraf) < 10 else set()
+    aangevinkt = set()
     if request.method == "POST":
-        gekozen = _gekozen_fotos(request, klus)
+        gekozen = _gekozen_fotos(request, kiesbaar)
         aangevinkt = {foto.pk for foto in gekozen}
         if _aantal_klopt(request, len(gekozen), soort):
-            with transaction.atomic():
-                nieuw = Publicatie.objects.create(klus=klus, soort=soort, gemaakt_door=request.user)
-                PublicatieFoto.objects.bulk_create(
-                    PublicatieFoto(publicatie=nieuw, bijlage=foto, volgorde=nummer)
-                    for nummer, foto in enumerate(gekozen)
-                )
-            return redirect(nieuw)
+            return redirect(_maak(request, klus, soort, gekozen))
     return render(
         request,
         "delen/kiezen.html",
@@ -92,8 +123,8 @@ def kiezen(request, klus_pk):
             "klus": klus,
             "soort": soort,
             "soorten": Publicatie.Soort.choices,
-            "weken": _fotos_per_week(klus, aangevinkt),
-            "terugpijl": klus.get_absolute_url(),
+            "weken": _fotos_per_week(kiesbaar, aangevinkt),
+            "terugpijl": f"{klus.get_absolute_url()}#media" if klus else reverse("publicaties"),
         },
     )
 
@@ -103,8 +134,9 @@ def fotos_wijzigen(request, pk):
     """Foto's erbij of eraf. Teksten van foto's die blijven, blijven staan."""
     publicatie = get_object_or_404(Publicatie.objects.select_related("klus"), pk=pk)
     huidig = {foto.bijlage_id: foto for foto in publicatie.fotos.all()}
+    kiesbaar = _kiesbaar(publicatie.klus, publicatie)
     if request.method == "POST":
-        gekozen = _gekozen_fotos(request, publicatie.klus)
+        gekozen = _gekozen_fotos(request, kiesbaar)
         if _aantal_klopt(request, len(gekozen), publicatie.soort):
             nieuw = {foto.pk for foto in gekozen}
             if nieuw != set(huidig):
@@ -124,7 +156,7 @@ def fotos_wijzigen(request, pk):
         {
             "klus": publicatie.klus,
             "publicatie": publicatie,
-            "weken": _fotos_per_week(publicatie.klus, set(huidig)),
+            "weken": _fotos_per_week(kiesbaar, set(huidig)),
             "terugpijl": publicatie.get_absolute_url(),
         },
     )
@@ -154,7 +186,7 @@ def publicatie(request, pk):
             "reel_mag": 0 < len(fotos) <= Publicatie.MAX_FOTOS_REEL,
             "max_reel": Publicatie.MAX_FOTOS_REEL,
             "link": link,
-            "mail_link": _mail_link(publicatie.klus.email, link),
+            "mail_link": _mail_link(publicatie.klus.email if publicatie.klus else "", link),
         },
     )
 
@@ -170,12 +202,17 @@ def _inhoud(publicatie):
 @alleen_eigenaar
 @require_POST
 def opslaan(request, pk):
-    """Opslaan, en eventueel meteen een reel maken of akkoord geven."""
+    """Opslaan, en eventueel meteen een reel maken of akkoord geven.
+
+    Het scherm slaat zelf op terwijl je typt (actie=vanzelf, delen.js); dan
+    is het antwoord kort en zonder meldingen."""
     actie = request.POST.get("actie")
     with transaction.atomic():
         publicatie = get_object_or_404(Publicatie.objects.select_for_update(), pk=pk)
         if publicatie.akkoord:
             # Een oud tabblad: wat akkoord is, verandert niet ongemerkt.
+            if actie == "vanzelf":
+                return JsonResponse({"akkoord": True}, status=409)
             messages.error(request, "Hier staat al akkoord op. Kies eerst Wijzigen.")
             return redirect(publicatie)
         oud = _inhoud(publicatie)
@@ -184,6 +221,9 @@ def opslaan(request, pk):
         publicatie.save(update_fields=["titel", "tekst"])
 
         plek = {waarde: nummer for nummer, waarde in enumerate(request.POST.getlist("volgorde"))}
+        # Weggehaald in het scherm; de foto zelf blijft in de Galerij.
+        weg = [pk for pk in request.POST.getlist("weg") if pk.isdigit() and len(pk) < 10]
+        publicatie.fotos.filter(pk__in=weg).delete()
         fotos = list(publicatie.fotos.all())
         for foto in fotos:
             foto.volgorde = plek.get(str(foto.pk), len(plek) + foto.volgorde)
@@ -194,6 +234,8 @@ def opslaan(request, pk):
         if _inhoud(publicatie) != oud:
             publicatie.gewijzigd()
 
+        if actie == "vanzelf":
+            return JsonResponse({"reel": publicatie.reel_nu})
         if actie == "reel":
             if not 0 < len(fotos) <= Publicatie.MAX_FOTOS_REEL:
                 messages.error(request, f"Een reel kan met 1 tot {Publicatie.MAX_FOTOS_REEL} foto's.")
@@ -231,8 +273,8 @@ def verwijderen(request, pk):
     publicatie = get_object_or_404(Publicatie.objects.select_related("klus"), pk=pk)
     klus = publicatie.klus
     publicatie.delete()
-    messages.success(request, "Verwijderd. De foto's staan nog gewoon bij de klus.")
-    return redirect(klus)
+    messages.success(request, "Verwijderd. De foto's zelf staan er nog.")
+    return redirect(klus or "publicaties")
 
 
 # ── Bestanden ────────────────────────────────────────────────────────────

@@ -1,0 +1,11 @@
+{% comment %} Posts en dossiers onder elkaar. Verwacht `publicaties`; met
+   `toon_herkomst` staat de klus erbij (Gedeeld), op de klus zelf niet. {% endcomment %}
+<ul class="deel-overzicht">
+  {% for publicatie in publicaties %}
+    <li><a href="{{ publicatie.get_absolute_url }}">
+      {% with eerste=publicatie.fotos.all.0 %}{% if eerste %}<img src="{% url 'media_bestand' eerste.bijlage.thumbnail.name|default:eerste.bijlage.bestand.name %}" alt="" loading="lazy">{% endif %}{% endwith %}
+      <span class="deel-naam">{{ publicatie.titel|default:publicatie.get_soort_display }}<small>{% if publicatie.is_social %}Social media{% else %}Klant{% endif %}{% if toon_herkomst %} · {{ publicatie.herkomst }}{% endif %} · {{ publicatie.gemaakt_op|date:"j b" }}</small></span>
+      <span class="soort-badge">{% if publicatie.akkoord %}Akkoord{% else %}Concept{% endif %}</span>
+    </a></li>
+  {% endfor %}
+</ul>

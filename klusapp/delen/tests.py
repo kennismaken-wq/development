@@ -71,9 +71,10 @@ class RechtenTest(Basis):
             ("publicatie_nieuw", [self.klus.pk]), ("publicatie", [publicatie.pk]), ("publicatie_fotos", [publicatie.pk]),
             ("publicatie_beeld", [publicatie.pk, foto.pk]), ("publicatie_reel", [publicatie.pk]),
             ("publicatie_reel_stand", [publicatie.pk]), ("publicatie_download", [publicatie.pk]),
-            ("publicatie_vanaf_foto", []),
+            ("publicatie_vanaf_foto", []), ("publicaties", []), ("publicatie_nieuw_los", []),
         ]:
             self.assertEqual(self.client.get(reverse(naam, args=args)).status_code, 404, naam)
+        self.assertEqual(self.client.post(reverse("publicatie_vanaf_foto")).status_code, 404)
         for naam in ("publicatie_opslaan", "publicatie_intrekken", "publicatie_verwijderen"):
             self.assertEqual(self.client.post(reverse(naam, args=[publicatie.pk])).status_code, 404, naam)
         # Ook niet via de gewone mediaweg.
@@ -104,17 +105,66 @@ class MakenTest(Basis):
             self.assertContains(self.client.post(url, {"soort": "klant", "foto": [f.pk for f in self.fotos]}), "hoogstens 1")
         self.assertFalse(Publicatie.objects.exists())
 
-    def test_deelknop_in_de_overlay_vinkt_de_foto_aan(self):
-        src = reverse("media_bestand", args=[self.fotos[0].bestand.name])
-        antwoord = self.client.get(reverse("publicatie_vanaf_foto"), {"src": src, "soort": "social"}, follow=True)
-        self.assertEqual(antwoord.context["soort"], "social")
-        gekozen = [f.pk for week in antwoord.context["weken"] for f in week["fotos"] if f.gekozen]
-        self.assertEqual(gekozen, [self.fotos[0].pk])
+    def deel_foto(self, foto, soort="social"):
+        src = reverse("media_bestand", args=[foto.bestand.name])
+        return self.client.post(reverse("publicatie_vanaf_foto"), {"src": src, "soort": soort}, follow=True)
 
-    def test_losse_foto_zonder_klus_geeft_uitleg(self):
-        src = reverse("media_bestand", args=[self.foto(None).bestand.name])
-        antwoord = self.client.get(reverse("publicatie_vanaf_foto"), {"src": src}, follow=True)
-        self.assertContains(antwoord, "hangt niet aan een klus")
+    def test_deelknop_gaat_meteen_naar_het_maakscherm(self):
+        antwoord = self.deel_foto(self.fotos[0])
+        self.assertTemplateUsed(antwoord, "delen/publicatie.html")
+        publicatie = Publicatie.objects.get()
+        self.assertEqual((publicatie.klus, publicatie.soort), (self.klus, "social"))
+        self.assertEqual([f.bijlage for f in publicatie.fotos.all()], [self.fotos[0]])
+
+    def test_deelknop_hergebruikt_alleen_een_ongebruikt_concept(self):
+        self.deel_foto(self.fotos[0])
+        self.deel_foto(self.fotos[0])
+        self.assertEqual(Publicatie.objects.count(), 1)
+        self.deel_foto(self.fotos[0], "klant")
+        self.assertEqual(Publicatie.objects.count(), 2)
+        Publicatie.objects.update(titel="Bezig")
+        self.deel_foto(self.fotos[0])
+        self.assertEqual(Publicatie.objects.count(), 3)
+
+    def test_losse_foto_zonder_klus_de_hele_weg(self):
+        los, nog_een = self.foto(None), self.foto(None)
+        for soort in ("social", "klant"):
+            antwoord = self.deel_foto(los, soort)
+            publicatie = antwoord.context["publicatie"]
+            self.assertIsNone(publicatie.klus)
+            self.assertContains(antwoord, "Losse foto")
+            url = reverse("publicatie_fotos", args=[publicatie.pk])
+            te_kiezen = {f.pk for week in self.client.get(url).context["weken"] for f in week["fotos"]}
+            self.assertEqual(te_kiezen, {los.pk, nog_een.pk})
+            self.client.post(url, {"foto": [los.pk, nog_een.pk, self.fotos[0].pk]})
+            self.assertEqual(publicatie.fotos.count(), 2)
+            self.opslaan(publicatie, "akkoord")
+            self.assertEqual(self.client.get(publicatie.get_absolute_url()).status_code, 200)
+            self.assertEqual(self.client.get(reverse("publicatie_download", args=[publicatie.pk])).status_code, 200)
+            self.assertContains(self.client.get(reverse("publicaties")), publicatie.get_absolute_url())
+            self.assertRedirects(
+                self.client.post(reverse("publicatie_verwijderen", args=[publicatie.pk])), reverse("publicaties")
+            )
+        self.assertTrue(Bijlage.objects.filter(pk=los.pk).exists())
+
+    def test_nieuwe_post_van_losse_fotos(self):
+        los = self.foto(None)
+        self.client.post(reverse("publicatie_nieuw_los"), {"soort": "social", "foto": [los.pk, self.fotos[0].pk]})
+        self.assertEqual([f.bijlage for f in Publicatie.objects.get().fotos.all()], [los])
+
+    def test_vanzelf_opslaan_en_foto_eruit(self):
+        publicatie = self.maak()
+        een, twee = publicatie.fotos.all()
+        self.met_reel(publicatie)
+        antwoord = self.opslaan(publicatie, "vanzelf", titel="Typend", weg=[een.pk], volgorde=[twee.pk])
+        self.assertEqual(antwoord.json(), {"reel": ""})
+        publicatie.refresh_from_db()
+        self.assertEqual((publicatie.titel, list(publicatie.fotos.all())), ("Typend", [twee]))
+        self.assertTrue(Bijlage.objects.filter(pk=een.bijlage_id).exists())
+        self.opslaan(publicatie, "akkoord", titel="Typend")
+        self.assertEqual(self.opslaan(publicatie, "vanzelf", titel="Te laat").status_code, 409)
+        publicatie.refresh_from_db()
+        self.assertEqual(publicatie.titel, "Typend")
 
     def test_opslaan_teksten_labels_en_volgorde(self):
         publicatie = self.maak()

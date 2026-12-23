@@ -19,6 +19,7 @@
         {% endfor %}
       </select>
     </div>
+    {% if user.is_eigenaar %}<a class="knop-stil" href="{% url 'publicaties' %}">Gedeeld</a>{% endif %}
     <noscript><button type="submit" form="foto-zoekform" class="knop-stil">Filteren</button></noscript>
   </div>
 

@@ -163,11 +163,7 @@
         </div>
       {% endif %}
       {% if publicaties %}
-        <ul class="deel-overzicht">
-          {% for publicatie in publicaties %}
-            <li><a href="{{ publicatie.get_absolute_url }}"><span>{{ publicatie.titel|default:publicatie.get_soort_display }}<small>{% if publicatie.is_social %}Social media{% else %}Klant{% endif %} · {{ publicatie.gemaakt_op|date:"j b" }}</small></span><span class="soort-badge">{% if publicatie.akkoord %}Akkoord{% else %}Concept{% endif %}</span></a></li>
-          {% endfor %}
-        </ul>
+        {% include "delen/_lijst.html" %}
       {% endif %}
       {% include "klussen/_fotoraster.html" with klus_pk=klus.pk %}
     </div>

@@ -59,11 +59,13 @@
       </p>
     </div>
     {% if user.is_eigenaar %}
-      <div id="foto-popup-deelkeuze" class="foto-popup-deelkeuze" data-url="{% url 'publicatie_vanaf_foto' %}" hidden>
+      <form id="foto-popup-deelkeuze" class="foto-popup-deelkeuze" method="post" action="{% url 'publicatie_vanaf_foto' %}" hidden>
+        {% csrf_token %}
+        <input type="hidden" name="src" value="">
         <button type="button" id="foto-popup-deel-foto" class="knop-stil">Alleen deze foto</button>
-        <a class="knop-stil" data-soort="klant" href="">Dossier voor de klant</a>
-        <a class="knop-stil" data-soort="social" href="">Post voor social media</a>
-      </div>
+        <button type="submit" name="soort" value="social" class="knop-stil">Post voor social media</button>
+        <button type="submit" name="soort" value="klant" class="knop-stil">Dossier voor de klant</button>
+      </form>
     {% endif %}
     <div class="foto-popup-acties">
       <a id="foto-popup-openen" class="knop-stil foto-popup-openen" href="" target="_blank" rel="noopener" hidden>Openen</a>
@@ -179,9 +181,7 @@
       if (deelKeuze) {
         deelKeuze.hidden = true;
         deelFoto.hidden = !kanDelen;
-        deelKeuze.querySelectorAll("a").forEach(function (link) {
-          link.href = deelKeuze.dataset.url + "?soort=" + link.dataset.soort + "&src=" + encodeURIComponent(item.src);
-        });
+        deelKeuze.elements.src.value = item.src;
       }
 
       klaarVoorDelen = null;

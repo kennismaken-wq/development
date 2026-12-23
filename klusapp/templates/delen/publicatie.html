@@ -2,12 +2,12 @@
 {% load static %}
 {% block titel %}{{ publicatie.get_soort_display }}{% endblock %}
 {% block terug %}
-  <a class="terug-pijl" href="{{ klus.get_absolute_url }}#media" aria-label="Terug naar de klus">
+  <a class="terug-pijl" href="{{ publicatie.terug_url }}" aria-label="Terug">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
   </a>
 {% endblock %}
 {% block kop %}{{ publicatie.get_soort_display }}{% endblock %}
-{% block sub %}{{ klus.naam }}{% endblock %}
+{% block sub %}{{ publicatie.herkomst }}{% endblock %}
 {% block inhoud %}
   {% if publicatie.akkoord %}
     {% comment %} Akkoord: hier verandert niets meer, je kunt alleen delen.
@@ -50,59 +50,67 @@
       <button type="submit" class="knop-stil">Wijzigen</button>
     </form>
   {% else %}
+    {% comment %} Maken: één scherm, geen opslaanknop. static/js/delen.js slaat
+       op terwijl je bezig bent en ververst het voorbeeld. Zonder JavaScript
+       staat er een gewone knop. {% endcomment %}
     <form method="post" action="{% url 'publicatie_opslaan' publicatie.pk %}" id="deel-formulier">
       {% csrf_token %}
-      <label for="deel-titel">{% if publicatie.is_social %}Titel op het eerste beeld{% else %}Titel{% endif %}</label>
-      <input type="text" id="deel-titel" name="titel" maxlength="80" value="{{ publicatie.titel }}">
-      <label for="deel-tekst">{% if publicatie.is_social %}Tekst bij de post{% else %}Tekst voor de klant{% endif %}</label>
-      <textarea id="deel-tekst" name="tekst" rows="4" maxlength="2200" data-dicteer>{{ publicatie.tekst }}</textarea>
-
-      <div class="sectiekop-rij"><h2 class="sectiekop">Foto's</h2><a class="knop-stil" href="{% url 'publicatie_fotos' publicatie.pk %}">Foto's kiezen</a></div>
-      <ol class="deel-lijst">
+      <ol class="deel-strook">
         {% for foto in fotos %}
-          <li class="deel-rij">
+          <li class="deel-kaart">
             <input type="hidden" name="volgorde" value="{{ foto.pk }}">
-            <img src="{% if publicatie.is_social %}{% url 'publicatie_beeld' publicatie.pk foto.pk %}{% else %}{% url 'media_bestand' foto.bijlage.thumbnail.name|default:foto.bijlage.bestand.name %}{% endif %}" alt="Foto {{ forloop.counter }}" loading="lazy">
-            <div class="deel-velden">
-              <div class="deel-kop">
-                <div class="keuzes" role="radiogroup" aria-label="Label op foto {{ forloop.counter }}">
-                  {% for waarde, label in labels %}
-                    <label class="keuzepil kies"><input type="radio" name="label-{{ foto.pk }}" value="{{ waarde }}"{% if foto.label == waarde %} checked{% endif %}><span class="vlak">{{ label }}</span></label>
-                  {% endfor %}
-                </div>
-                <span class="deel-schuif">
-                  <button type="button" class="knop-stil" data-schuif="-1" aria-label="Eerder">↑</button>
-                  <button type="button" class="knop-stil" data-schuif="1" aria-label="Later">↓</button>
-                </span>
-              </div>
-              <input type="text" name="tekst-{{ foto.pk }}" maxlength="120" value="{{ foto.tekst }}" placeholder="Tekst bij deze foto" aria-label="Tekst bij foto {{ forloop.counter }}">
+            <div class="deel-voorbeeld{% if not publicatie.is_social %} vierkant{% endif %}">
+              <img {% if publicatie.is_social %}data-voorbeeld{% endif %} src="{% if publicatie.is_social %}{% url 'publicatie_beeld' publicatie.pk foto.pk %}{% else %}{% url 'media_bestand' foto.bijlage.bestand.name %}{% endif %}" alt="Foto {{ forloop.counter }}">
+              <button type="button" class="deel-knopje weg" data-weg aria-label="Foto eruit halen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              <button type="button" class="deel-knopje eerder" data-schuif="-1" aria-label="Naar voren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <button type="button" class="deel-knopje later" data-schuif="1" aria-label="Naar achteren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
+            <div class="keuzes" role="radiogroup" aria-label="Label op de foto">
+              {% for waarde, label in labels %}
+                <label class="keuzepil kies"><input type="radio" name="label-{{ foto.pk }}" value="{{ waarde }}"{% if foto.label == waarde %} checked{% endif %}><span class="vlak">{% if waarde %}{{ label }}{% else %}Geen label{% endif %}</span></label>
+              {% endfor %}
+            </div>
+            <input type="text" name="tekst-{{ foto.pk }}" maxlength="120" value="{{ foto.tekst }}" placeholder="Tekst op deze foto" aria-label="Tekst op deze foto">
           </li>
-        {% empty %}
-          <li class="leeg">Er staan geen foto's meer in.</li>
         {% endfor %}
+        <li class="deel-kaart deel-erbij">
+          <a class="fotokaart-nieuw" href="{% url 'publicatie_fotos' publicatie.pk %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="fotokaart-nieuw-tekst">Foto's toevoegen</span>
+          </a>
+        </li>
       </ol>
 
-      <h2 class="sectiekop">Reel</h2>
-      {% if publicatie.reel_nu == "bezig" %}
-        <p class="uitleg" id="reel-bezig" role="status" data-stand="{% url 'publicatie_reel_stand' publicatie.pk %}">De reel wordt gemaakt. Dat duurt ongeveer een minuut.</p>
-      {% elif publicatie.reel_nu == "klaar" %}
-        <video class="deel-video" src="{% url 'publicatie_reel' publicatie.pk %}" controls playsinline preload="metadata"></video>
-        <p class="uitleg">Verander je iets, dan maak je de reel daarna opnieuw.</p>
-      {% elif not reel_mag %}
-        <p class="uitleg">Een reel kan met 1 tot {{ max_reel }} foto's.</p>
-      {% else %}
-        {% if publicatie.reel_nu == "mislukt" %}<p class="fout">De reel maken is niet gelukt. Probeer het nog eens.</p>{% endif %}
-        <button type="submit" name="actie" value="reel" class="knop-stil">Reel maken van deze foto's</button>
-      {% endif %}
+      <label for="deel-titel">{% if publicatie.is_social %}Titel op de eerste foto{% else %}Titel{% endif %}</label>
+      <input type="text" id="deel-titel" name="titel" maxlength="80" value="{{ publicatie.titel }}" placeholder="Mag leeg blijven">
+      <label for="deel-tekst">{% if publicatie.is_social %}Tekst bij de post{% else %}Tekst voor de klant{% endif %}</label>
+      <textarea id="deel-tekst" name="tekst" rows="4" maxlength="2200" data-dicteer placeholder="Mag leeg blijven">{{ publicatie.tekst }}</textarea>
 
-      <div class="deel-acties deel-slot">
-        <button type="submit" name="actie" value="opslaan" class="knop-stil">Opslaan en bekijken</button>
-        <button type="submit" name="actie" value="akkoord" class="knop"{% if publicatie.reel_nu == "bezig" %} disabled{% endif %}>Akkoord geven</button>
+      <div class="deel-reel" id="deel-reel" data-stand="{% url 'publicatie_reel_stand' publicatie.pk %}" data-nu="{{ publicatie.reel_nu }}">
+        {% if publicatie.reel_nu == "klaar" %}
+          <video class="deel-video" src="{% url 'publicatie_reel' publicatie.pk %}" controls playsinline preload="metadata"></video>
+        {% elif publicatie.reel_nu == "bezig" %}
+          <p class="uitleg" role="status">De reel wordt gemaakt. Dat duurt ongeveer een minuut.</p>
+        {% endif %}
+        <div data-maken{% if publicatie.reel_nu == "klaar" or publicatie.reel_nu == "bezig" %} hidden{% endif %}>
+          {% if publicatie.reel_nu == "mislukt" %}<p class="fout">De reel maken is niet gelukt. Probeer het nog eens.</p>{% endif %}
+          <p class="uitleg" data-vervallen hidden>Je hebt iets veranderd, dus de reel moet opnieuw.</p>
+          {% if reel_mag %}
+            <button type="submit" name="actie" value="reel" class="knop-stil">{% if publicatie.is_social %}Ook een reel maken{% else %}Ook een video maken{% endif %}</button>
+          {% elif fotos %}
+            <p class="uitleg">Een reel kan met hoogstens {{ max_reel }} foto's.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="deel-slot">
+        <button type="submit" name="actie" value="akkoord" class="knop" id="deel-akkoord"{% if publicatie.reel_nu == "bezig" or not fotos %} disabled{% endif %}>Akkoord en delen</button>
+        <p class="deel-status" id="deel-status" role="status"></p>
+        <noscript><button type="submit" name="actie" value="opslaan" class="knop-stil">Opslaan</button></noscript>
       </div>
     </form>
   {% endif %}
-  <form method="post" action="{% url 'publicatie_verwijderen' publicatie.pk %}" class="deel-los" onsubmit="return confirm('Dit verwijderen? De foto\'s blijven bij de klus.');">
+  <form method="post" action="{% url 'publicatie_verwijderen' publicatie.pk %}" class="deel-los" onsubmit="return confirm('Dit verwijderen? De foto\'s zelf blijven staan.');">
     {% csrf_token %}
     <button type="submit" class="knop-stil">Verwijderen</button>
   </form>

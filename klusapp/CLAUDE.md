@@ -48,7 +48,7 @@ waarbij alleen een eigenaar toestemming kan geven, en het scherm
 CONTEXT.md §1.
 
 **Socialmediamodule (optionele uitbreiding, SPEC §4):** staat in `delen/`. De
-eigenaar kiest foto's van een klus en maakt er een dossier voor de klant van
+eigenaar kiest foto's van een klus, of losse foto's uit de Galerij, en maakt er een dossier voor de klant van
 (openbare link, `/dossier/<sleutel>/`) of een post voor social media (beelden
 met logo, voor/na en tekst, plus een reel). Niets gaat naar buiten zonder
 akkoord, en elke wijziging haalt het akkoord weg. Automatisch posten zit er

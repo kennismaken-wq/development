@@ -44,7 +44,10 @@ class Publicatie(models.Model):
     # meldt niemand zich meer; na deze tijd telt het als mislukt.
     REEL_MAX_DUUR = timedelta(minutes=10)
 
-    klus = models.ForeignKey("klussen.Klus", on_delete=models.CASCADE, related_name="publicaties")
+    # Leeg: gemaakt van losse foto's uit de Galerij, die bij geen klus horen.
+    klus = models.ForeignKey(
+        "klussen.Klus", null=True, blank=True, on_delete=models.CASCADE, related_name="publicaties"
+    )
     soort = models.CharField(max_length=10, choices=Soort.choices, default=Soort.KLANT)
     titel = models.CharField(max_length=80, blank=True)
     tekst = models.TextField(max_length=2200, blank=True)
@@ -72,10 +75,18 @@ class Publicatie(models.Model):
         ordering = ["-gemaakt_op"]
 
     def __str__(self):
-        return f"{self.get_soort_display()} van {self.klus}"
+        return f"{self.get_soort_display()} van {self.herkomst}"
 
     def get_absolute_url(self):
         return reverse("publicatie", args=[self.pk])
+
+    @property
+    def herkomst(self):
+        return self.klus.naam if self.klus else "Losse foto's"
+
+    @property
+    def terug_url(self):
+        return f"{self.klus.get_absolute_url()}#media" if self.klus else reverse("publicaties")
 
     @property
     def is_social(self):

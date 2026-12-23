@@ -882,7 +882,7 @@ input[type=time]::-webkit-calendar-picker-indicator{ filter:invert(1); opacity:.
 .foto-zoekbalk input::-webkit-search-cancel-button{ -webkit-appearance:none; }
 
 .weergave-pillen{ display:flex; gap:.5rem; margin-bottom:1.4rem; }
-.foto-filterrij{ display:flex; margin-bottom:1.4rem; }
+.foto-filterrij{ display:flex; align-items:center; gap:.6rem; margin-bottom:1.4rem; }
 /* Knop "Nieuwe klus" boven de filterrij op het klussenoverzicht. */
 .klus-nieuw-boven{ margin:0 0 1rem; }
 .pil{
@@ -3690,16 +3690,41 @@ body.meekijken::after{
 .deel-tegel input:checked ~ .deel-vink{ background:var(--accent); border-color:var(--accent); color:var(--ink); }
 .deel-tegel input:checked ~ img{ opacity:.72; }
 .deel-tegel:focus-within{ outline:2px solid rgba(var(--accent-rgb),0.9); outline-offset:2px; }
-.deel-voet{ margin-top:1.4rem; }
-.deel-lijst{ list-style:none; margin:0; padding:0; display:grid; gap:.7rem; }
-.deel-rij{
-  display:flex; gap:.8rem; align-items:flex-start; padding:.7rem; border-radius:20px;
-  background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.14);
+/* blijft in beeld, zodat je bij veel foto's niet naar onderen hoeft */
+.deel-voet{ position:sticky; bottom:1rem; z-index:5; margin-top:1.4rem; }
+@media (max-width:700px){ .deel-voet{ bottom:calc(5.6rem + env(safe-area-inset-bottom)); } }
+/* het maakscherm: foto's naast elkaar om door te vegen, met onder elke foto
+   wat erop komt */
+.deel-strook{
+  list-style:none; margin:0 -1rem; padding:.2rem 1rem .6rem; display:flex; gap:.8rem;
+  overflow-x:auto; scroll-snap-type:x proximity; scroll-padding:0 1rem; scrollbar-width:none;
 }
-.deel-rij > img{ flex-shrink:0; width:92px; height:115px; border-radius:12px; object-fit:cover; background:rgba(0,0,0,0.2); }
-.deel-velden{ flex:1; min-width:0; display:grid; gap:.6rem; }
-.deel-kop{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:.5rem; }
-.deel-schuif{ display:flex; gap:.4rem; }
+.deel-strook::-webkit-scrollbar{ display:none; }
+.deel-kaart{ flex:0 0 min(250px, 72vw); display:grid; gap:.6rem; align-content:start; scroll-snap-align:center; }
+.deel-voorbeeld{ position:relative; aspect-ratio:4/5; border-radius:20px; overflow:hidden; background:rgba(0,0,0,0.25); }
+.deel-voorbeeld.vierkant{ aspect-ratio:1; }
+.deel-voorbeeld img{ display:block; width:100%; height:100%; object-fit:cover; }
+.deel-knopje{
+  position:absolute; width:40px; height:40px; padding:0; border-radius:50%; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; color:#fff;
+  background:rgba(10,10,8,0.62); border:1px solid rgba(255,255,255,0.3);
+}
+.deel-knopje[hidden]{ display:none; }
+.deel-knopje svg{ width:18px; height:18px; }
+/* linksboven staat het label, rechtsboven het logo, linksonder de tekst */
+.deel-knopje.weg{ top:auto; left:auto; right:.5rem; bottom:.5rem; }
+.deel-knopje.eerder{ left:.5rem; top:50%; margin-top:-20px; }
+.deel-knopje.later{ right:.5rem; top:50%; margin-top:-20px; }
+.deel-kaart .keuzes{ flex-wrap:nowrap; }
+.deel-kaart .keuzepil{ flex:1 1 auto; }
+.deel-kaart .keuzepil .vlak{ width:100%; padding:.4rem .6rem; }
+.deel-erbij{ flex-basis:150px; }
+.deel-erbij .fotokaart-nieuw{ aspect-ratio:auto; height:min(312px, 90vw); text-decoration:none; }
+.deel-reel{ margin-top:1.3rem; }
+.deel-reel [hidden]{ display:none; }
+.deel-status{ min-height:1.4em; margin:.6rem 0 0; font-size:13px; text-align:center; color:rgba(255,255,255,0.62); }
+.deel-overzicht img{ flex-shrink:0; width:46px; height:46px; border-radius:12px; object-fit:cover; background:rgba(0,0,0,0.2); }
+.deel-naam{ flex:1; min-width:0; }
 .deel-video{ display:block; width:100%; max-width:300px; border-radius:20px; background:#000; aspect-ratio:9/16; margin-bottom:.9rem; }
 .deel-beeld{ display:block; width:100%; aspect-ratio:4/5; border-radius:16px; background:rgba(0,0,0,0.2); }
 .deel-figuur{ margin:0; border-radius:16px; overflow:hidden; background:rgba(255,255,255,0.07); }

@@ -7,7 +7,7 @@
   </a>
 {% endblock %}
 {% block kop %}Foto's kiezen{% endblock %}
-{% block sub %}{{ klus.naam }}{% endblock %}
+{% block sub %}{% if klus %}{{ klus.naam }}{% else %}Losse foto's{% endif %}{% endblock %}
 {% block inhoud %}
   {% comment %} Stap 1 van delen (delen/views.py): welke foto's, en voor wie.
      Bij een bestaande publicatie staat de soort vast en kies je alleen foto's. {% endcomment %}
@@ -37,6 +37,6 @@
     </form>
     <script src="{% static 'js/delen.js' %}" defer></script>
   {% else %}
-    <p class="leeg">Bij deze klus staan nog geen foto's. Voeg ze eerst toe bij Media.</p>
+    <p class="leeg">{% if klus %}Bij deze klus staan nog geen foto's. Voeg ze eerst toe bij Media.{% else %}Er zijn geen losse foto's. Foto's van een klus deel je vanuit die klus.{% endif %}</p>
   {% endif %}
 {% endblock %}
