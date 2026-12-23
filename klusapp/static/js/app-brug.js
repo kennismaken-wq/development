@@ -49,8 +49,15 @@
       } else {
         blok.hidden = true;
       }
+    } else if (antwoord.status === "geweigerd" && !gevraagd && /Android/i.test(navigator.userAgent)) {
+      // Android meldt "geweigerd" ook als er nog nooit om toestemming is
+      // gevraagd. Dus eerst de knop laten zien; is het echt geweigerd, dan
+      // komt na de tik hetzelfde antwoord en volgt de uitleg hieronder.
+      knop.disabled = false;
+      knop.hidden = false;
+      blok.hidden = false;
     } else if (antwoord.status === "geweigerd") {
-      uitleg.textContent = "Meldingen staan uit. Zet ze aan bij Instellingen → Vakwerk → Meldingen.";
+      uitleg.textContent = "Meldingen staan uit. Zet ze aan bij Instellingen → De Groene M → Meldingen.";
       knop.hidden = true;
       blok.hidden = false;
     } else if (antwoord.status === "niet-beschikbaar") {
