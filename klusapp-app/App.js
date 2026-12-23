@@ -17,7 +17,7 @@
    omgeving van De Groene M, degroenem.handigerai.nl. De testschakelaar gaat
    naar extra.testUrl, develop.handigerai.nl. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Keyboard, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
@@ -148,6 +148,7 @@ function Klusapp() {
   const randen = useSafeAreaInsets();
   const [voortgang, setVoortgang] = useState(1);
   const [statusStijl, setStatusStijl] = useState('light');
+  const [toetsenbord, setToetsenbord] = useState(0); // hoogte boven de onderrand, alleen Android
   const web = useRef(null);
   const kanTerug = useRef(false);
   const [sleutel, setSleutel] = useState(0); // verhogen = WebView helemaal opnieuw laden
@@ -182,6 +183,16 @@ function Klusapp() {
     });
     return () => abonnement.remove();
   }, [basis]);
+
+  /* Android tekent de app achter het toetsenbord door in plaats van hem
+     kleiner te maken. Zonder deze ruimte verdwijnt bijvoorbeeld het
+     berichtvak van de chat erachter. iOS regelt dit in de WebView zelf. */
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    const open = Keyboard.addListener('keyboardDidShow', (e) => setToetsenbord(e.endCoordinates?.height ?? 0));
+    const dicht = Keyboard.addListener('keyboardDidHide', () => setToetsenbord(0));
+    return () => { open.remove(); dicht.remove(); };
+  }, []);
 
   // Android: de terugknop gaat eerst terug in de site, pas daarna uit de app.
   useEffect(() => {
@@ -271,7 +282,7 @@ function Klusapp() {
      houdt de app boven- en onderrand altijd zelf vrij. */
   const android = Platform.OS === 'android';
   const ruimteBoven = opTest ? 0 : android ? randen.top : 0;
-  const ruimteOnder = android ? randen.bottom : 0;
+  const ruimteOnder = android ? randen.bottom + toetsenbord : 0;
   // De laadbalk loopt net onder de statusbalk, waar de pagina begint.
   const laadbalkBoven = opTest || android ? 0 : randen.top;
 
