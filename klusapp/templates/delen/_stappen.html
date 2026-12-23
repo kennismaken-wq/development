@@ -1,0 +1,11 @@
+{% comment %} Waar je bent in het delen. Verwacht `stap` (1, 2 of 3); terug kan
+   door op een eerdere stap te tikken, zolang er geen akkoord op staat. {% endcomment %}
+<ol class="deel-stappen" aria-label="Stappen">
+  <li{% if stap == 1 %} class="nu" aria-current="step"{% elif stap > 1 %} class="klaar"{% endif %}>
+    {% if stap > 1 and not publicatie.akkoord %}<a href="{% url 'publicatie_fotos' publicatie.pk %}"><b>1</b>Foto's</a>{% else %}<span><b>1</b>Foto's</span>{% endif %}
+  </li>
+  <li{% if stap == 2 %} class="nu" aria-current="step"{% elif stap > 2 %} class="klaar"{% endif %}>
+    {% if stap > 2 and not publicatie.akkoord %}<a href="{{ publicatie.get_absolute_url }}"><b>2</b>Tekst</a>{% else %}<span><b>2</b>Tekst</span>{% endif %}
+  </li>
+  <li{% if stap == 3 %} class="nu" aria-current="step"{% endif %}><span><b>3</b>Delen</span></li>
+</ol>

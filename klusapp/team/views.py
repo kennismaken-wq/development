@@ -122,7 +122,7 @@ def persoon(request, pk):
         .select_related("toegevoegd_door", "klus")
         .order_by("-datum", "-toegevoegd_op")
     )
-    foto_posts, meer_url = _fotos_tot(request, fotos)
+    raster_fotos, meer_url = _fotos_tot(request, fotos)
 
     # Voor de eigenaar: welke dagen deze maand nog uren missen, en welke van
     # eerder nog openstaan (uren/bezetting.urendekking).
@@ -149,7 +149,7 @@ def persoon(request, pk):
             "klussen": _klussen_van(persoon),
             "beste": beste,
             "plaats": plaats,
-            "foto_posts": foto_posts,
+            "raster_fotos": raster_fotos,
             "meer_url": meer_url,
             "aantal_fotos": fotos.count(),
             "terug": request.get_full_path(),

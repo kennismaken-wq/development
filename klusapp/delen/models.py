@@ -44,7 +44,7 @@ class Publicatie(models.Model):
     # meldt niemand zich meer; na deze tijd telt het als mislukt.
     REEL_MAX_DUUR = timedelta(minutes=10)
 
-    # Leeg: gemaakt van losse foto's uit de Galerij, die bij geen klus horen.
+    # Leeg: gemaakt van losse foto's uit Media, die bij geen klus horen.
     klus = models.ForeignKey(
         "klussen.Klus", null=True, blank=True, on_delete=models.CASCADE, related_name="publicaties"
     )

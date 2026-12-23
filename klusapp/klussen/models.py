@@ -244,9 +244,8 @@ class Bijlage(models.Model):
         related_name="fotos",
     )
     # Gezet op alle bijlagen die uit dezelfde upload komen (zie
-    # klussen.views.bewaar_bijlage), zodat het fotoraster ze als één post kan
-    # tonen in plaats van los tussen andere foto's. Leeg bij een upload van
-    # één bestand — daar is niets te groeperen.
+    # klussen.views.bewaar_bijlage). Het fotoraster toont ze sinds 23-12-2026
+    # gewoon los. Leeg bij een upload van één bestand.
     batch = models.UUIDField(null=True, blank=True, editable=False, db_index=True)
     # Leeg: iedereen ziet het bestand. Staan hier mensen in, dan zien alleen
     # zij het (en de eigenaar, en wie het toevoegde). Voor de offerte met

@@ -17,7 +17,6 @@ from django.views.decorators.http import require_POST
 
 from klussen import afbeeldingen, volgorde, voorbeeld
 from klussen.forms import BijlageForm, KlusFotoForm
-from klussen.fotoposts import groepeer_in_posts
 from klussen.models import Bijlage, Klus
 from klussen.views import batch_van_upload, bewaar_bijlage, zonder_lege_bestanden
 from medewerkers.models import Medewerker
@@ -370,7 +369,7 @@ def _uurblok_detail_context(request, pk, formulier_override=None, bewerken=None)
         "alleen_lezen": not bewerken,
         "uurblok_formulier": uurblok_formulier,
         "bewerk_knop_href": "?bewerken=1" if mag_bewerken else "",
-        "foto_posts": groepeer_in_posts(los for los in bijlagen if los.is_foto),
+        "raster_fotos": [los for los in bijlagen if los.is_foto],
         "document_bijlagen": [los for los in bijlagen if not los.is_foto],
         "formulier": BijlageForm(),
         "foto_formulier": KlusFotoForm(),

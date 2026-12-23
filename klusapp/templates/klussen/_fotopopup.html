@@ -7,14 +7,12 @@
    link, precies om te voorkomen dat een klik erop per ongeluk naar de klus
    springt).
 
-   Voor een post van meerdere foto's (_fotoraster.html) roep je in plaats
-   daarvan fotoPopupOpenGalerij(items, index, klusUrl, klusNaam) aan, met
-   items een array van {src, titel, meta, verwijderUrl}: verwijderUrl is
-   optioneel en toont dan de verwijderknop voor precies die foto.
-   Vorige/volgende en de "1/N"-teller verschijnen vanzelf zodra er meer dan
-   één item is. klusUrl/klusNaam gelden voor de hele galerij (alle foto's van
-   één post hangen aan dezelfde klus) en tonen samen één regel met de
-   klusnaam en een klein knopje ernaast — geen los blok meer onderaan.
+   Voor meer foto's tegelijk roep je fotoPopupOpenGalerij(items, index) aan,
+   met items een array van {src, titel, meta, verwijderUrl, klusUrl,
+   klusNaam}: verwijderUrl en de klus zijn optioneel en gelden voor precies
+   die foto. Vorige/volgende en de "1/N"-teller verschijnen vanzelf zodra er
+   meer dan één item is. Een foto in het raster (_fotoraster.html,
+   data-foto) opent zo vanzelf, met de rest van het raster erachter.
 
    Sinds 27-09 ook voor documenten, en staat hij één keer in basis.html in
    plaats van per pagina. Een item kan daarom ook `soort` ("foto", "pdf" of
@@ -62,7 +60,6 @@
       <form id="foto-popup-deelkeuze" class="foto-popup-deelkeuze" method="post" action="{% url 'publicatie_vanaf_foto' %}" hidden>
         {% csrf_token %}
         <input type="hidden" name="src" value="">
-        <button type="button" id="foto-popup-deel-foto" class="knop-stil">Alleen deze foto</button>
         <button type="submit" name="soort" value="social" class="knop-stil">Post voor social media</button>
         <button type="submit" name="soort" value="klant" class="knop-stil">Dossier voor de klant</button>
       </form>
@@ -110,7 +107,6 @@
     var extensieEl = document.getElementById("foto-popup-extensie");
     var openenKnop = document.getElementById("foto-popup-openen");
     var deelKeuze = document.getElementById("foto-popup-deelkeuze"); // alleen bij de eigenaar
-    var deelFoto = document.getElementById("foto-popup-deel-foto");
 
     // Alleen een computer met een ingebouwde pdf-lezer toont een pdf in de
     // overlay. Android heeft die lezer niet; een iPhone zegt van wel, maar
@@ -145,8 +141,6 @@
 
     var huidigeItems = [];
     var huidigeIndex = 0;
-    var huidigeKlusUrl = "";
-    var huidigeKlusNaam = "";
 
     function toonItem(index) {
       huidigeIndex = index;
@@ -180,7 +174,6 @@
       delenKnop.hidden = !kanDelen && !metKeuze;
       if (deelKeuze) {
         deelKeuze.hidden = true;
-        deelFoto.hidden = !kanDelen;
         deelKeuze.elements.src.value = item.src;
       }
 
@@ -213,24 +206,22 @@
         verwijderKnop.hidden = true;
       }
 
-      if (huidigeKlusUrl) {
+      if (item.klusUrl) {
         // Met de weg terug erachter, zodat het pijltje op de klus je weer
         // hier brengt (startscherm, foto's) in plaats van naar de klussenlijst.
         var hier = window.location.pathname + window.location.search;
-        klusKnop.href = huidigeKlusUrl === window.location.pathname
-          ? huidigeKlusUrl
-          : huidigeKlusUrl + "?terug=" + encodeURIComponent(hier);
-        klusNaamEl.textContent = huidigeKlusNaam;
+        klusKnop.href = item.klusUrl === window.location.pathname
+          ? item.klusUrl
+          : item.klusUrl + "?terug=" + encodeURIComponent(hier);
+        klusNaamEl.textContent = item.klusNaam || "";
         klusRegel.hidden = false;
       } else {
         klusRegel.hidden = true;
       }
     }
 
-    window.fotoPopupOpenGalerij = function (items, index, klusUrl, klusNaam) {
+    window.fotoPopupOpenGalerij = function (items, index) {
       huidigeItems = items;
-      huidigeKlusUrl = klusUrl || "";
-      huidigeKlusNaam = klusNaam || "";
       toonItem(index || 0);
       dialoog.showModal();
       // Twee frames wachten: showModal() zet display synchroon om, dus
@@ -244,7 +235,7 @@
     };
 
     window.fotoPopupOpen = function (src, titel, meta, klusUrl, klusNaam) {
-      window.fotoPopupOpenGalerij([{ src: src, titel: titel, meta: meta }], 0, klusUrl, klusNaam);
+      window.fotoPopupOpenGalerij([{ src: src, titel: titel, meta: meta, klusUrl: klusUrl, klusNaam: klusNaam }], 0);
     };
 
     vorigeKnop.addEventListener("click", function () {
@@ -267,6 +258,22 @@
       // uurblok-sheet is geopend, die een eigen adres heeft.
       verwijderForm.elements.terug.value = location.pathname + location.search;
       verwijderForm.submit();
+    });
+
+    // Een foto in het raster: met alle andere foto's van dat raster erachter.
+    // fotoraster.js verdeelt de kaarten over kolommen, dus de volgorde komt
+    // uit data-foto en niet uit de plek in de pagina.
+    document.addEventListener("click", function (e) {
+      var knop = e.target.closest && e.target.closest(".fotoraster [data-foto]");
+      if (!knop) return;
+      var knoppen = Array.from(knop.closest(".fotoraster").querySelectorAll("[data-foto]"))
+        .sort(function (a, b) { return a.dataset.foto - b.dataset.foto; });
+      window.fotoPopupOpenGalerij(knoppen.map(function (k) {
+        return {
+          src: k.dataset.src, titel: k.dataset.titel, meta: k.dataset.meta,
+          klusUrl: k.dataset.klusUrl, klusNaam: k.dataset.klusNaam, verwijderUrl: k.dataset.verwijder
+        };
+      }), knoppen.indexOf(knop));
     });
 
     // Een link met data-overlay opent hier in plaats van in een nieuw
@@ -317,7 +324,6 @@
       if (deelKeuze && !huidigeItems[huidigeIndex].downloadbaar) deelKeuze.hidden = !deelKeuze.hidden;
       else deelBestand();
     });
-    if (deelFoto) deelFoto.addEventListener("click", deelBestand);
     function deelBestand() {
       if (!klaarVoorDelen) {
         alert("Het bestand wordt nog opgehaald. Probeer het zo nog eens.");

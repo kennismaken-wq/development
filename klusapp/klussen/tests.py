@@ -23,7 +23,7 @@ from medewerkers.tests import versie_van
 from uren import totalen
 from uren.models import Uurblok
 
-from . import afbeeldingen, fotoposts, kleuren, opdrachtgevers, pdf_thumbnails, views, voorbeeld
+from . import afbeeldingen, kleuren, opdrachtgevers, pdf_thumbnails, views, voorbeeld
 from .models import Bijlage, Klus
 
 TIJDELIJKE_MEDIA = tempfile.mkdtemp()
@@ -182,8 +182,7 @@ class BijlageUploadTest(TestCase):
         )
         bijlagen = list(Bijlage.objects.all())
         self.assertEqual(len(bijlagen), 3)
-        # Alle drie uit dezelfde upload delen hun batch, zodat het fotoraster
-        # ze als één post kan tonen (zie klussen.fotoposts.groepeer_in_posts).
+        # Alle drie uit dezelfde upload delen hun batch.
         batches = {bijlage.batch for bijlage in bijlagen}
         self.assertEqual(len(batches), 1)
         self.assertIsNotNone(batches.pop())
@@ -316,10 +315,7 @@ class FotosKlusfilterTest(TestCase):
         self.client.force_login(self.sam)
 
     def _bijlagen(self, antwoord):
-        """foto_posts groepeert per upload (zie klussen.fotoposts); deze
-        tests kijken alleen of een bijlage wel/niet in het resultaat zit, dus
-        die groepering weer platslaan naar een lijst bijlagen."""
-        return [bijlage for post in antwoord.context["foto_posts"] for bijlage in post]
+        return antwoord.context["raster_fotos"]
 
     def test_zonder_filter_toont_alle_fotos(self):
         antwoord = self.client.get(reverse("fotos"))
@@ -358,51 +354,10 @@ class FotosKlusfilterTest(TestCase):
         self.assertIn(self.lege_klus.naam, namen)
 
 
-class GroepeerInPostsTest(TestCase):
-    """klussen.fotoposts.groepeer_in_posts: bijlagen uit dezelfde upload
-    (gelijke, niet-lege batch) horen samen in één post, in de volgorde
-    waarin ze binnenkomen; al het andere blijft een post van één."""
-
-    def _bijlage(self, batch=None):
-        # Geen databaseobject nodig: groepeer_in_posts kijkt alleen naar
-        # gelijkheid van .batch, dus een kaal object met dat ene attribuut is
-        # genoeg en scheelt een hoop testopzet (bestand, klus, gebruiker...).
-        return type("Bijlage", (), {"batch": batch})()
-
-    def test_lege_lijst(self):
-        self.assertEqual(fotoposts.groepeer_in_posts([]), [])
-
-    def test_zonder_batch_blijft_elk_een_eigen_post(self):
-        a, b = self._bijlage(), self._bijlage()
-        self.assertEqual(fotoposts.groepeer_in_posts([a, b]), [[a], [b]])
-
-    def test_gelijke_batch_wordt_één_post(self):
-        batch = uuid.uuid4()
-        a, b, c = self._bijlage(batch), self._bijlage(batch), self._bijlage(batch)
-        self.assertEqual(fotoposts.groepeer_in_posts([a, b, c]), [[a, b, c]])
-
-    def test_verschillende_batches_blijven_losse_posts(self):
-        a = self._bijlage(uuid.uuid4())
-        b = self._bijlage(uuid.uuid4())
-        self.assertEqual(fotoposts.groepeer_in_posts([a, b]), [[a], [b]])
-
-    def test_batch_alleen_gegroepeerd_als_opeenvolgend(self):
-        # Twee losse uploads met toevallig dezelfde... nee, batch is altijd
-        # een eigen uuid per upload, maar deze test bewaakt dat de functie op
-        # opeenvolgendheid let en niet blind alles met dezelfde batch bij
-        # elkaar raapt van overal in de lijst — dat zou immers nooit
-        # voorkomen in een echt geordend raster.
-        batch = uuid.uuid4()
-        a = self._bijlage(batch)
-        tussenin = self._bijlage()
-        b = self._bijlage(batch)
-        self.assertEqual(fotoposts.groepeer_in_posts([a, tussenin, b]), [[a], [tussenin], [b]])
-
-
 @override_settings(MEDIA_ROOT=TIJDELIJKE_MEDIA)
-class FotoPostsIntegratieTest(TestCase):
-    """De fotos-pagina zelf: een upload van meerdere bestanden tegelijk moet
-    daar als één post verschijnen, niet als losse kaartjes."""
+class FotosLosInHetRasterTest(TestCase):
+    """Foto's die tegelijk zijn geüpload staan los in Media, elk met een eigen
+    kaart, en zijn elk apart te verwijderen."""
 
     @classmethod
     def setUpTestData(cls):
@@ -413,15 +368,17 @@ class FotoPostsIntegratieTest(TestCase):
         shutil.rmtree(TIJDELIJKE_MEDIA, ignore_errors=True)
         super().tearDownClass()
 
-    def test_batchupload_verschijnt_als_één_post(self):
+    def test_upload_van_drie_geeft_drie_kaarten(self):
         self.client.force_login(self.sam)
         self.client.post(
             reverse("bijlage_toevoegen"),
             {"bestanden": [upload("een.jpg"), upload("twee.jpg"), upload("drie.jpg")]},
         )
         antwoord = self.client.get(reverse("fotos"))
-        self.assertEqual(len(antwoord.context["foto_posts"]), 1)
-        self.assertEqual(len(antwoord.context["foto_posts"][0]), 3)
+        self.assertEqual(len(antwoord.context["raster_fotos"]), 3)
+        self.assertContains(antwoord, 'data-foto="', count=3)
+        for foto in Bijlage.objects.all():
+            self.assertContains(antwoord, f'data-verwijder="{reverse("bijlage_verwijderen", args=[foto.pk])}"')
 
 
 @override_settings(MEDIA_ROOT=TIJDELIJKE_MEDIA)
@@ -494,62 +451,6 @@ class BijlageVerwijderenTest(TestCase):
             self.client.get(reverse("bijlage_verwijderen", args=[bijlage.pk])).status_code, 405
         )
         self.assertTrue(Bijlage.objects.filter(pk=bijlage.pk).exists())
-
-
-@override_settings(MEDIA_ROOT=TIJDELIJKE_MEDIA)
-class PostVerwijderenTest(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        cls.sam = Medewerker.objects.create_user("sam", password="x")
-        cls.joep = Medewerker.objects.create_user("joep", password="x")
-        cls.maarten = Medewerker.objects.create_user(
-            "maarten", password="x", rol=Medewerker.Rol.EIGENAAR
-        )
-
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(TIJDELIJKE_MEDIA, ignore_errors=True)
-        super().tearDownClass()
-
-    def post_van_sam(self):
-        self.client.force_login(self.sam)
-        self.client.post(
-            reverse("bijlage_toevoegen"),
-            {"bestanden": [upload("een.jpg"), upload("twee.jpg"), upload("drie.jpg")]},
-        )
-        return Bijlage.objects.first().batch
-
-    def test_verwijdert_alle_fotos_van_de_post(self):
-        batch = self.post_van_sam()
-        self.client.post(reverse("post_verwijderen", args=[batch]))
-        self.assertFalse(Bijlage.objects.filter(batch=batch).exists())
-
-    def test_ander_mag_andermans_post_niet_verwijderen(self):
-        batch = self.post_van_sam()
-        self.client.force_login(self.joep)
-        self.assertEqual(
-            self.client.post(reverse("post_verwijderen", args=[batch])).status_code, 404
-        )
-        self.assertEqual(Bijlage.objects.filter(batch=batch).count(), 3)
-
-    def test_eigenaar_mag_andermans_post_wel_verwijderen(self):
-        batch = self.post_van_sam()
-        self.client.force_login(self.maarten)
-        self.client.post(reverse("post_verwijderen", args=[batch]))
-        self.assertFalse(Bijlage.objects.filter(batch=batch).exists())
-
-    def test_verwijderen_kan_niet_met_een_gewone_link(self):
-        batch = self.post_van_sam()
-        self.assertEqual(
-            self.client.get(reverse("post_verwijderen", args=[batch])).status_code, 405
-        )
-        self.assertEqual(Bijlage.objects.filter(batch=batch).count(), 3)
-
-    def test_onbekende_batch_geeft_404(self):
-        self.client.force_login(self.sam)
-        self.assertEqual(
-            self.client.post(reverse("post_verwijderen", args=[uuid.uuid4()])).status_code, 404
-        )
 
 
 @override_settings(MEDIA_ROOT=TIJDELIJKE_MEDIA)
@@ -963,8 +864,7 @@ class KlusBijlagenBijAanmakenTest(TestCase):
         klus = Klus.objects.get()
         self.assertEqual(klus.bijlagen.filter(soort=Bijlage.Soort.FOTO).count(), 2)
         self.assertEqual(klus.bijlagen.filter(soort=Bijlage.Soort.DOCUMENT).count(), 1)
-        # Eigen batch per stapel: het fotoraster toont een upload van meerdere
-        # bestanden als één post, en de tekening hoort daar niet in te zitten.
+        # Eigen batch per stapel: foto's en documenten zijn aparte uploads.
         fotobatches = set(klus.bijlagen.filter(soort=Bijlage.Soort.FOTO).values_list("batch", flat=True))
         document = klus.bijlagen.get(soort=Bijlage.Soort.DOCUMENT)
         self.assertEqual(len(fotobatches), 1)
@@ -1911,7 +1811,7 @@ class FotosMeerLadenTest(TestCase):
         losse = [Bijlage(soort=Bijlage.Soort.FOTO, bestand=f"bijlagen/x{i}.jpg", klus=klus, toegevoegd_door=cls.sam,
                          datum=date(2026, 1, 1) + timedelta(days=i)) for i in range(views.FOTOS_PER_KEER + 10)]
         Bijlage.objects.bulk_create(losse)
-        # een post van 5 foto's precies op de grens
+        # een upload van 5 foto's precies op de grens
         batch = uuid.uuid4()
         Bijlage.objects.bulk_create([Bijlage(soort=Bijlage.Soort.FOTO, bestand=f"bijlagen/p{i}.jpg", klus=klus,
                                              toegevoegd_door=cls.sam, batch=batch, datum=date(2026, 1, 11))
@@ -1921,17 +1821,13 @@ class FotosMeerLadenTest(TestCase):
         self.client.force_login(self.sam)
 
     def aantal_fotos(self, antwoord):
-        return sum(len(post) for post in antwoord.context["foto_posts"])
+        return len(antwoord.context["raster_fotos"])
 
     def test_eerste_stapel_en_meer_laden(self):
         antwoord = self.client.get(reverse("fotos"))
         getoond = self.aantal_fotos(antwoord)
-        self.assertGreaterEqual(getoond, views.FOTOS_PER_KEER)
-        self.assertLess(getoond, Bijlage.objects.count())
+        self.assertEqual(getoond, views.FOTOS_PER_KEER)
         self.assertContains(antwoord, "Meer laden")
-        # de post op de grens is heel, of helemaal niet getoond
-        groottes = [len(post) for post in antwoord.context["foto_posts"] if post[0].batch]
-        self.assertIn(groottes, ([], [5]))
         antwoord = self.client.get(reverse("fotos") + antwoord.context["meer_url"].split("#")[0])
         self.assertEqual(self.aantal_fotos(antwoord), Bijlage.objects.count())
         self.assertIsNone(antwoord.context["meer_url"])

@@ -6,34 +6,37 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
   </a>
 {% endblock %}
-{% block kop %}Foto's kiezen{% endblock %}
+{% block kop %}{{ soortnaam }}{% endblock %}
 {% block sub %}{% if klus %}{{ klus.naam }}{% else %}Losse foto's{% endif %}{% endblock %}
 {% block inhoud %}
-  {% comment %} Stap 1 van delen (delen/views.py): welke foto's, en voor wie.
-     Bij een bestaande publicatie staat de soort vast en kies je alleen foto's. {% endcomment %}
-  {% if weken %}
-    <form method="post" class="deel-kiezen">
+  {% comment %} Stap 1 van delen (delen/views.py): een tijdlijn met de nieuwste
+     dag boven. Wat je kiest komt onderin op volgorde te staan (delen.js). {% endcomment %}
+  {% include "delen/_stappen.html" with stap=1 %}
+  {% if dagen %}
+    <form method="post" class="deel-kiezen" data-maximum="{{ maximum }}">
       {% csrf_token %}
-      {% if not publicatie %}
-        <div class="keuzes" role="radiogroup" aria-label="Waarvoor">
-          {% for waarde, label in soorten %}
-            <label class="keuzepil kies"><input type="radio" name="soort" value="{{ waarde }}"{% if soort == waarde %} checked{% endif %}><span class="vlak">{{ label }}</span></label>
-          {% endfor %}
-        </div>
-      {% endif %}
-      {% for groep in weken %}
-        <h2 class="sectiekop">Week {{ groep.week }} <span class="deel-jaar">{{ groep.jaar }}</span></h2>
-        <div class="deel-raster">
-          {% for foto in groep.fotos %}
-            <label class="deel-tegel">
-              <input type="checkbox" name="foto" value="{{ foto.pk }}"{% if foto.gekozen %} checked{% endif %}>
-              <img src="{% url 'media_bestand' foto.thumbnail.name|default:foto.bestand.name %}" alt="{{ foto.toonnaam }}, {{ foto.datum|date:'j F' }}" loading="lazy">
-              <span class="deel-vink" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
-            </label>
-          {% endfor %}
-        </div>
-      {% endfor %}
-      <div class="deel-voet"><button type="submit" class="knop"><span id="deel-aantal">Verder</span></button></div>
+      {% if not publicatie %}<input type="hidden" name="soort" value="{{ soort }}">{% endif %}
+      <p class="uitleg">Tik op de foto's die je wilt delen.</p>
+      <ol class="deel-tijdlijn">
+        {% for dag in dagen %}
+          <li>
+            <h2>{{ dag.datum|date:"l j F" }}{% now "Y" as jaar %}{% if dag.datum|date:"Y" != jaar %} {{ dag.datum|date:"Y" }}{% endif %}</h2>
+            <div class="deel-raster">
+              {% for foto in dag.fotos %}
+                <label class="deel-tegel">
+                  <input type="checkbox" name="foto" value="{{ foto.pk }}" data-dag="{{ foto.datum|date:'j b' }}"{% if foto.gekozen %} checked{% endif %}>
+                  <img src="{% url 'media_bestand' foto.thumbnail.name|default:foto.bestand.name %}" alt="{{ foto.toonnaam }}, {{ foto.datum|date:'j F' }}" loading="lazy">
+                  <span class="deel-vink" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
+                </label>
+              {% endfor %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+      <div class="deel-voet">
+        <ol class="deel-gekozen" id="deel-gekozen" aria-label="Gekozen foto's, oudste eerst" hidden></ol>
+        <button type="submit" class="knop"><span id="deel-aantal">Volgende</span></button>
+      </div>
     </form>
     <script src="{% static 'js/delen.js' %}" defer></script>
   {% else %}

@@ -2,11 +2,11 @@ import re
 import tempfile
 import zipfile
 from itertools import groupby
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urlencode, urlsplit
 
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -31,15 +31,16 @@ def _kiesbaar(klus, publicatie=None):
     return fotos.filter(bron)
 
 
-def _fotos_per_week(kiesbaar, gekozen):
-    """Nieuwste week eerst."""
-    fotos = list(kiesbaar.order_by("-datum", "-toegevoegd_op"))
+def _tijdlijn(kiesbaar, gekozen):
+    """De foto's per dag, nieuwste dag eerst."""
+    fotos = list(kiesbaar.order_by("-datum", "-toegevoegd_op", "-pk"))
     for foto in fotos:
         foto.gekozen = foto.pk in gekozen
-    return [
-        {"week": week, "jaar": jaar, "fotos": list(rij)}
-        for (jaar, week), rij in groupby(fotos, key=lambda f: f.datum.isocalendar()[:2])
-    ]
+    return [{"datum": dag, "fotos": list(rij)} for dag, rij in groupby(fotos, key=lambda f: f.datum)]
+
+
+def _op_tijd(bijlage):
+    return (bijlage.datum, bijlage.toegevoegd_op, bijlage.pk)
 
 
 def _gekozen_fotos(request, kiesbaar):
@@ -83,34 +84,29 @@ def overzicht(request):
 @alleen_eigenaar
 @require_POST
 def vanaf_foto(request):
-    """De deelknop in de foto-overlay (klussen/_fotopopup.html): meteen naar
-    het maakscherm met deze foto erin, ook als hij bij geen klus hoort. De
-    overlay kent alleen het adres van de foto."""
+    """De deelknop in de foto-overlay (klussen/_fotopopup.html): naar stap 1
+    met deze foto al gekozen, ook als hij bij geen klus hoort. De overlay
+    kent alleen het adres van de foto."""
     wortel = reverse("media_bestand", args=["x"])[:-1]
     pad = unquote(urlsplit(request.POST.get("src", "")).path).removeprefix(wortel)
     foto = get_object_or_404(Bijlage, bestand=pad, soort=Bijlage.Soort.FOTO)
     soort = request.POST.get("soort")
     if soort not in Publicatie.Soort.values:
         soort = Publicatie.Soort.SOCIAL
-    # Eerder geopend en niets mee gedaan? Dan diezelfde, anders staat het
-    # overzicht vol lege concepten.
-    ongebruikt = (
-        Publicatie.objects.filter(soort=soort, titel="", tekst="", akkoord_op=None, reel_stand="")
-        .annotate(aantal=Count("fotos"))
-        .filter(aantal=1, pk__in=PublicatieFoto.objects.filter(bijlage=foto, tekst="", label="").values("publicatie"))
-        .first()
-    )
-    return redirect(ongebruikt or _maak(request, foto.klus, soort, [foto]))
+    adres = reverse("publicatie_nieuw", args=[foto.klus_id]) if foto.klus_id else reverse("publicatie_nieuw_los")
+    return redirect(f"{adres}?{urlencode({'soort': soort, 'foto': foto.pk})}")
 
 
 @alleen_eigenaar
 def kiezen(request, klus_pk=None):
+    """Stap 1: foto's kiezen op de tijdlijn."""
     klus = get_object_or_404(Klus, pk=klus_pk) if klus_pk else None
     kiesbaar = _kiesbaar(klus)
     soort = request.POST.get("soort") or request.GET.get("soort")
     if soort not in Publicatie.Soort.values:
         soort = Publicatie.Soort.KLANT.value
-    aangevinkt = set()
+    vooraf = request.GET.get("foto", "")
+    aangevinkt = {int(vooraf)} if vooraf.isdecimal() and len(vooraf) < 10 else set()
     if request.method == "POST":
         gekozen = _gekozen_fotos(request, kiesbaar)
         aangevinkt = {foto.pk for foto in gekozen}
@@ -122,8 +118,9 @@ def kiezen(request, klus_pk=None):
         {
             "klus": klus,
             "soort": soort,
-            "soorten": Publicatie.Soort.choices,
-            "weken": _fotos_per_week(kiesbaar, aangevinkt),
+            "soortnaam": Publicatie.Soort(soort).label,
+            "maximum": Publicatie.MAX_FOTOS[soort],
+            "dagen": _tijdlijn(kiesbaar, aangevinkt),
             "terugpijl": f"{klus.get_absolute_url()}#media" if klus else reverse("publicaties"),
         },
     )
@@ -133,13 +130,17 @@ def kiezen(request, klus_pk=None):
 def fotos_wijzigen(request, pk):
     """Foto's erbij of eraf. Teksten van foto's die blijven, blijven staan."""
     publicatie = get_object_or_404(Publicatie.objects.select_related("klus"), pk=pk)
-    huidig = {foto.bijlage_id: foto for foto in publicatie.fotos.all()}
+    huidig = {foto.bijlage_id: foto for foto in publicatie.fotos.select_related("bijlage")}
     kiesbaar = _kiesbaar(publicatie.klus, publicatie)
     if request.method == "POST":
         gekozen = _gekozen_fotos(request, kiesbaar)
         if _aantal_klopt(request, len(gekozen), publicatie.soort):
             nieuw = {foto.pk for foto in gekozen}
             if nieuw != set(huidig):
+                # Staat alles nog op datum, dan schuift een nieuwe foto op zijn
+                # plek. Heb je zelf geschoven, dan komt hij achteraan.
+                tijden = [_op_tijd(foto.bijlage) for foto in huidig.values()]
+                op_tijd = tijden == sorted(tijden)
                 with transaction.atomic():
                     publicatie.fotos.exclude(bijlage_id__in=nieuw).delete()
                     volgende = max((foto.volgorde for foto in huidig.values()), default=-1) + 1
@@ -148,6 +149,11 @@ def fotos_wijzigen(request, pk):
                         PublicatieFoto(publicatie=publicatie, bijlage=foto, volgorde=volgende + nummer)
                         for nummer, foto in enumerate(erbij)
                     )
+                    if op_tijd:
+                        rij = sorted(publicatie.fotos.select_related("bijlage"), key=lambda f: _op_tijd(f.bijlage))
+                        for nummer, foto in enumerate(rij):
+                            foto.volgorde = nummer
+                        PublicatieFoto.objects.bulk_update(rij, ["volgorde"])
                     publicatie.gewijzigd()
             return redirect(publicatie)
     return render(
@@ -156,8 +162,10 @@ def fotos_wijzigen(request, pk):
         {
             "klus": publicatie.klus,
             "publicatie": publicatie,
-            "weken": _fotos_per_week(kiesbaar, set(huidig)),
-            "terugpijl": publicatie.get_absolute_url(),
+            "soortnaam": publicatie.get_soort_display(),
+            "maximum": publicatie.max_fotos,
+            "dagen": _tijdlijn(kiesbaar, set(huidig)),
+            "terugpijl": publicatie.terug_url,
         },
     )
 
@@ -172,6 +180,7 @@ def _mail_link(adres, link):
 @alleen_eigenaar
 @require_GET
 def publicatie(request, pk):
+    """Stap 2 (tekst) en stap 3 (controleren, akkoord, delen)."""
     publicatie = get_object_or_404(Publicatie.objects.select_related("klus", "akkoord_door"), pk=pk)
     fotos = list(publicatie.fotos.select_related("bijlage"))
     link = request.build_absolute_uri(reverse("dossier", args=[publicatie.sleutel]))
@@ -180,7 +189,7 @@ def publicatie(request, pk):
         "delen/publicatie.html",
         {
             "publicatie": publicatie,
-            "klus": publicatie.klus,
+            "stap": 3 if publicatie.akkoord or request.GET.get("stap") == "3" else 2,
             "fotos": fotos,
             "labels": PublicatieFoto.Label.choices,
             "reel_mag": 0 < len(fotos) <= Publicatie.MAX_FOTOS_REEL,
@@ -199,13 +208,33 @@ def _inhoud(publicatie):
     )
 
 
+def _bewaar_inhoud(request, publicatie):
+    oud = _inhoud(publicatie)
+    # Het titelveld staat er alleen als er al een titel was.
+    publicatie.titel = request.POST.get("titel", publicatie.titel).strip()[:80]
+    publicatie.tekst = request.POST["tekst"].replace("\r\n", "\n").strip()[:2200]
+    publicatie.save(update_fields=["titel", "tekst"])
+
+    plek = {waarde: nummer for nummer, waarde in enumerate(request.POST.getlist("volgorde"))}
+    fotos = list(publicatie.fotos.all())
+    for foto in fotos:
+        foto.volgorde = plek.get(str(foto.pk), len(plek) + foto.volgorde)
+        label = request.POST.get(f"label-{foto.pk}", "")
+        foto.label = label if label in PublicatieFoto.Label.values else ""
+        foto.tekst = " ".join(request.POST.get(f"tekst-{foto.pk}", "").split())[:120]
+    PublicatieFoto.objects.bulk_update(fotos, ["volgorde", "label", "tekst"])
+    if _inhoud(publicatie) != oud:
+        publicatie.gewijzigd()
+
+
 @alleen_eigenaar
 @require_POST
 def opslaan(request, pk):
-    """Opslaan, en eventueel meteen een reel maken of akkoord geven.
+    """Stap 2 stuurt de teksten en de volgorde mee, stap 3 alleen een actie
+    (reel of akkoord).
 
-    Het scherm slaat zelf op terwijl je typt (actie=vanzelf, delen.js); dan
-    is het antwoord kort en zonder meldingen."""
+    Stap 2 slaat zelf op terwijl je typt (actie=vanzelf, delen.js); dan is
+    het antwoord kort en zonder meldingen."""
     actie = request.POST.get("actie")
     with transaction.atomic():
         publicatie = get_object_or_404(Publicatie.objects.select_for_update(), pk=pk)
@@ -215,34 +244,18 @@ def opslaan(request, pk):
                 return JsonResponse({"akkoord": True}, status=409)
             messages.error(request, "Hier staat al akkoord op. Kies eerst Wijzigen.")
             return redirect(publicatie)
-        oud = _inhoud(publicatie)
-        publicatie.titel = request.POST.get("titel", "").strip()[:80]
-        publicatie.tekst = request.POST.get("tekst", "").replace("\r\n", "\n").strip()[:2200]
-        publicatie.save(update_fields=["titel", "tekst"])
-
-        plek = {waarde: nummer for nummer, waarde in enumerate(request.POST.getlist("volgorde"))}
-        # Weggehaald in het scherm; de foto zelf blijft in de Galerij.
-        weg = [pk for pk in request.POST.getlist("weg") if pk.isdigit() and len(pk) < 10]
-        publicatie.fotos.filter(pk__in=weg).delete()
-        fotos = list(publicatie.fotos.all())
-        for foto in fotos:
-            foto.volgorde = plek.get(str(foto.pk), len(plek) + foto.volgorde)
-            label = request.POST.get(f"label-{foto.pk}", "")
-            foto.label = label if label in PublicatieFoto.Label.values else ""
-            foto.tekst = " ".join(request.POST.get(f"tekst-{foto.pk}", "").split())[:120]
-        PublicatieFoto.objects.bulk_update(fotos, ["volgorde", "label", "tekst"])
-        if _inhoud(publicatie) != oud:
-            publicatie.gewijzigd()
+        if "tekst" in request.POST:
+            _bewaar_inhoud(request, publicatie)
 
         if actie == "vanzelf":
-            return JsonResponse({"reel": publicatie.reel_nu})
+            return JsonResponse({"ok": True})
         if actie == "reel":
-            if not 0 < len(fotos) <= Publicatie.MAX_FOTOS_REEL:
+            if not 0 < publicatie.fotos.count() <= Publicatie.MAX_FOTOS_REEL:
                 messages.error(request, f"Een reel kan met 1 tot {Publicatie.MAX_FOTOS_REEL} foto's.")
             elif publicatie.reel_nu != Publicatie.ReelStand.BEZIG:
                 reel.start(publicatie)
         elif actie == "akkoord":
-            if not fotos:
+            if not publicatie.fotos.exists():
                 messages.error(request, "Er staan geen foto's meer in. Kies eerst foto's.")
             elif publicatie.reel_nu == Publicatie.ReelStand.BEZIG:
                 messages.error(request, "De reel wordt nog gemaakt. Bekijk hem eerst en geef dan akkoord.")
@@ -251,9 +264,7 @@ def opslaan(request, pk):
                 publicatie.akkoord_door = request.user
                 publicatie.save(update_fields=["akkoord_op", "akkoord_door"])
                 messages.success(request, "Akkoord. Je kunt het nu delen.")
-        else:
-            messages.success(request, "Opgeslagen.")
-    return redirect(publicatie)
+    return redirect(f"{publicatie.get_absolute_url()}?stap=3")
 
 
 @alleen_eigenaar

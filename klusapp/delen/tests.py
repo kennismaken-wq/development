@@ -2,6 +2,7 @@
 
 import tempfile
 import zipfile
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
@@ -85,6 +86,8 @@ class RechtenTest(Basis):
         antwoord = self.client.get(self.klus.get_absolute_url())
         self.assertContains(antwoord, reverse("publicatie_nieuw", args=[self.klus.pk]))
         self.assertContains(antwoord, 'id="foto-popup-deelkeuze"')
+        self.assertNotContains(antwoord, "Alleen deze foto")
+        self.assertContains(self.client.get(reverse("fotos")), "<title>Media")
 
 
 class MakenTest(Basis):
@@ -109,32 +112,61 @@ class MakenTest(Basis):
         src = reverse("media_bestand", args=[foto.bestand.name])
         return self.client.post(reverse("publicatie_vanaf_foto"), {"src": src, "soort": soort}, follow=True)
 
-    def test_deelknop_gaat_meteen_naar_het_maakscherm(self):
+    def test_deelknop_opent_de_tijdlijn_met_deze_foto_gekozen(self):
         antwoord = self.deel_foto(self.fotos[0])
-        self.assertTemplateUsed(antwoord, "delen/publicatie.html")
-        publicatie = Publicatie.objects.get()
-        self.assertEqual((publicatie.klus, publicatie.soort), (self.klus, "social"))
-        self.assertEqual([f.bijlage for f in publicatie.fotos.all()], [self.fotos[0]])
+        self.assertTemplateUsed(antwoord, "delen/kiezen.html")
+        self.assertEqual((antwoord.context["klus"], antwoord.context["soort"]), (self.klus, "social"))
+        gekozen = [f for dag in antwoord.context["dagen"] for f in dag["fotos"] if f.gekozen]
+        self.assertEqual(gekozen, [self.fotos[0]])
+        # Alleen kijken laat geen leeg concept achter.
+        self.assertFalse(Publicatie.objects.exists())
 
-    def test_deelknop_hergebruikt_alleen_een_ongebruikt_concept(self):
-        self.deel_foto(self.fotos[0])
-        self.deel_foto(self.fotos[0])
-        self.assertEqual(Publicatie.objects.count(), 1)
-        self.deel_foto(self.fotos[0], "klant")
-        self.assertEqual(Publicatie.objects.count(), 2)
-        Publicatie.objects.update(titel="Bezig")
-        self.deel_foto(self.fotos[0])
-        self.assertEqual(Publicatie.objects.count(), 3)
+    def test_tijdlijn_per_dag_nieuwste_eerst(self):
+        dag = self.fotos[0].datum
+        Bijlage.objects.filter(pk=self.fotos[0].pk).update(datum=dag - timedelta(days=3))
+        antwoord = self.client.get(reverse("publicatie_nieuw", args=[self.klus.pk]))
+        self.assertEqual([d["datum"] for d in antwoord.context["dagen"]], [dag, dag - timedelta(days=3)])
+
+    def test_nieuwe_foto_schuift_op_datum_tenzij_je_zelf_schoof(self):
+        publicatie = self.maak()
+        oud = self.foto(self.klus)
+        Bijlage.objects.filter(pk=oud.pk).update(datum=oud.datum - timedelta(days=9))
+        url = reverse("publicatie_fotos", args=[publicatie.pk])
+        alle = [*self.fotos, oud]
+        self.client.post(url, {"foto": [f.pk for f in alle]})
+        self.assertEqual([f.bijlage for f in publicatie.fotos.all()], [oud, *self.fotos])
+        self.client.post(url, {"foto": [f.pk for f in self.fotos]})
+        self.opslaan(publicatie, volgorde=[f.pk for f in reversed(publicatie.fotos.all())])
+        self.client.post(url, {"foto": [f.pk for f in alle]})
+        self.assertEqual([f.bijlage for f in publicatie.fotos.all()], [self.fotos[1], self.fotos[0], oud])
+
+    def test_drie_stappen(self):
+        publicatie = self.maak("social")
+        url = publicatie.get_absolute_url()
+        self.assertTemplateUsed(self.client.get(url), "delen/_tekst.html")
+        antwoord = self.opslaan(publicatie, "verder", tekst="Klaar")
+        self.assertRedirects(antwoord, f"{url}?stap=3")
+        controle = self.client.get(f"{url}?stap=3")
+        self.assertTemplateUsed(controle, "delen/_delen.html")
+        self.assertNotContains(controle, "data-deel=")
+        # Stap 3 stuurt alleen een actie mee: de tekst blijft staan.
+        self.client.post(reverse("publicatie_opslaan", args=[publicatie.pk]), {"actie": "akkoord"})
+        publicatie.refresh_from_db()
+        self.assertEqual((publicatie.tekst, publicatie.akkoord), ("Klaar", True))
+        self.assertContains(self.client.get(url), 'data-deel="beelden"')
 
     def test_losse_foto_zonder_klus_de_hele_weg(self):
         los, nog_een = self.foto(None), self.foto(None)
         for soort in ("social", "klant"):
-            antwoord = self.deel_foto(los, soort)
+            self.assertIsNone(self.deel_foto(los, soort).context["klus"])
+            antwoord = self.client.post(
+                reverse("publicatie_nieuw_los"), {"soort": soort, "foto": [los.pk]}, follow=True
+            )
             publicatie = antwoord.context["publicatie"]
             self.assertIsNone(publicatie.klus)
             self.assertContains(antwoord, "Losse foto")
             url = reverse("publicatie_fotos", args=[publicatie.pk])
-            te_kiezen = {f.pk for week in self.client.get(url).context["weken"] for f in week["fotos"]}
+            te_kiezen = {f.pk for dag in self.client.get(url).context["dagen"] for f in dag["fotos"]}
             self.assertEqual(te_kiezen, {los.pk, nog_een.pk})
             self.client.post(url, {"foto": [los.pk, nog_een.pk, self.fotos[0].pk]})
             self.assertEqual(publicatie.fotos.count(), 2)
@@ -152,15 +184,13 @@ class MakenTest(Basis):
         self.client.post(reverse("publicatie_nieuw_los"), {"soort": "social", "foto": [los.pk, self.fotos[0].pk]})
         self.assertEqual([f.bijlage for f in Publicatie.objects.get().fotos.all()], [los])
 
-    def test_vanzelf_opslaan_en_foto_eruit(self):
+    def test_vanzelf_opslaan(self):
         publicatie = self.maak()
-        een, twee = publicatie.fotos.all()
         self.met_reel(publicatie)
-        antwoord = self.opslaan(publicatie, "vanzelf", titel="Typend", weg=[een.pk], volgorde=[twee.pk])
-        self.assertEqual(antwoord.json(), {"reel": ""})
+        antwoord = self.opslaan(publicatie, "vanzelf", titel="Typend")
+        self.assertEqual(antwoord.json(), {"ok": True})
         publicatie.refresh_from_db()
-        self.assertEqual((publicatie.titel, list(publicatie.fotos.all())), ("Typend", [twee]))
-        self.assertTrue(Bijlage.objects.filter(pk=een.bijlage_id).exists())
+        self.assertEqual((publicatie.titel, publicatie.reel_stand), ("Typend", ""))
         self.opslaan(publicatie, "akkoord", titel="Typend")
         self.assertEqual(self.opslaan(publicatie, "vanzelf", titel="Te laat").status_code, 409)
         publicatie.refresh_from_db()

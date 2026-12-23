@@ -26,7 +26,6 @@ from uren.models import Klusdag
 
 from . import afbeeldingen, bestandstypen, gesprek, kleuren, opdrachtgevers, pdf_thumbnails, volgorde, voorbeeld
 from .forms import AlleenFotosForm, BijlageForm, KlusForm, KlusFotoForm, NieuweKlusBijlagenForm, ZichtbaarheidForm
-from .fotoposts import groepeer_in_posts
 from .models import Bijlage, Klus, Notitie
 
 
@@ -260,24 +259,6 @@ def bijlage_zichtbaarheid(request, pk):
     return _terug_naar(request, standaard)
 
 
-@login_required
-def post_verwijderen(request, batch):
-    """Het kruisje op een collagekaart in het fotoraster: verwijdert in één
-    keer alle foto's van die post (zelfde batch). Ze komen uit dezelfde
-    upload en hebben dus dezelfde toegevoegd_door, dus rechten checken op de
-    eerste foto geldt voor de hele post."""
-    if request.method != "POST":
-        return HttpResponseNotAllowed(["POST"])
-    bijlagen = list(Bijlage.objects.filter(batch=batch))
-    if not bijlagen or not bijlagen[0].mag_verwijderen(request.user):
-        raise Http404
-    standaard = bijlagen[0].klus.get_absolute_url() if bijlagen[0].klus else reverse("fotos")
-    for bijlage in bijlagen:
-        bijlage.delete()
-    messages.success(request, "Verwijderd.")
-    return _terug_naar(request, standaard)
-
-
 # Sameorigin in plaats van de algemene DENY: een pdf wordt op een computer in
 # de overlay van onze eigen pagina getoond (klussen/_fotopopup.html). Andere
 # sites mogen deze bestanden nog steeds niet insluiten.
@@ -427,7 +408,7 @@ def fotos(request):
             bijlagen = bijlagen.filter(klus__actief=False)
         if soort != "altijd":
             bijlagen = bijlagen.filter(klus__soort=soort)
-    context["foto_posts"], context["meer_url"] = _fotos_tot(request, bijlagen.filter(soort=Bijlage.Soort.FOTO))
+    context["raster_fotos"], context["meer_url"] = _fotos_tot(request, bijlagen.filter(soort=Bijlage.Soort.FOTO))
     return render(request, "klussen/fotos.html", context)
 
 
@@ -438,25 +419,17 @@ FOTOS_PER_KEER = 120
 
 
 def _fotos_tot(request, fotos):
-    """(posts, url voor "Meer laden" of None). ?tot= zegt hoeveel er al
+    """(foto's, url voor "Meer laden" of None). ?tot= zegt hoeveel er al
     getoond werden; "Meer laden" laadt dezelfde pagina met er een stapel
-    bij, en springt naar de eerste nieuwe post (#post-<pk>). Een post (een
-    upload van meerdere foto's) wordt nooit doorgeknipt."""
+    bij, en springt naar de eerste nieuwe foto (#foto-<pk>)."""
     tot = request.GET.get("tot", "")
     tot = min(int(tot), 100_000) if tot.isdigit() and len(tot) < 7 and int(tot) > 0 else FOTOS_PER_KEER
     rijen = list(fotos[: tot + 1])
-    volgende = rijen[tot] if len(rijen) > tot else None
-    rijen = rijen[:tot]
-    if volgende and rijen and rijen[-1].batch and volgende.batch == rijen[-1].batch:
-        rest = list(fotos.filter(batch=rijen[-1].batch).exclude(pk__in=[rij.pk for rij in rijen]))
-        rijen += rest
-        tot += len(rest)
-        volgende = next(iter(fotos[tot : tot + 1]), None)
-    if not volgende:
-        return groepeer_in_posts(rijen), None
+    if len(rijen) <= tot:
+        return rijen, None
     parameters = request.GET.copy()
     parameters["tot"] = tot + FOTOS_PER_KEER
-    return groepeer_in_posts(rijen), f"?{parameters.urlencode()}#post-{volgende.pk}"
+    return rijen[:tot], f"?{parameters.urlencode()}#foto-{rijen[tot].pk}"
 
 
 def _lege_melding(soort, scope):
@@ -664,7 +637,7 @@ def klus_detail(request, pk):
             "gewerkt": gewerkt,
             "alleen_eigen_uren": alleen_eigen_uren,
             "totaal": totalen.totaal_van(gewerkt),
-            "foto_posts": groepeer_in_posts(los for los in bijlagen if los.is_foto),
+            "raster_fotos": [los for los in bijlagen if los.is_foto],
             "document_bijlagen": [los for los in bijlagen if not los.is_foto],
             "laatste_berichten": laatste_berichten,
             "aantal_berichten": klus.notities.count(),
@@ -818,9 +791,7 @@ def klus_nieuw(request):
                 messages.info(request, f"{bestand.name} staat bij de documenten.")
 
         for stapel, als_document in ((fotos, False), (documenten, True)):
-            # Eigen batch per stapel: het fotoraster groepeert een upload van
-            # meerdere bestanden als één post, en de documenten horen daar niet
-            # bij te zitten.
+            # Eigen batch per stapel: foto's en documenten zijn aparte uploads.
             batch = batch_van_upload(stapel)
             for bestand in stapel:
                 try:

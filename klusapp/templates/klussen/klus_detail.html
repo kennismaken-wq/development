@@ -156,7 +156,7 @@
     <div class="tabblad-paneel" data-tab="media" hidden>
       {% comment %} Dossier voor de klant of post voor social media (delen/):
          alleen de eigenaar brengt foto's naar buiten. {% endcomment %}
-      {% if user.is_eigenaar and foto_posts %}
+      {% if user.is_eigenaar and raster_fotos %}
         <div class="deel-ingang">
           <a class="knop-stil" href="{% url 'publicatie_nieuw' klus.pk %}?soort=klant">Dossier voor de klant</a>
           <a class="knop-stil" href="{% url 'publicatie_nieuw' klus.pk %}?soort=social">Post voor social media</a>

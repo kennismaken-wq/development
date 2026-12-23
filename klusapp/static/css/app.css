@@ -1374,26 +1374,6 @@ input[type=file]:focus-visible + .bestandsknop{
 .fotokaart-nieuw:has(.fotokaart-nieuw-tekst){ flex-direction:column; gap:.5rem; }
 .fotokaart-nieuw-tekst{ font-family:'Inter',sans-serif; font-size:11.5px; line-height:1.35; padding:0 .8rem; text-align:center; }
 
-/* post van meerdere foto's uit één upload (_fotoraster.html): zelfde kaart als
-   .fotokaart, maar met een mini-collage in plaats van één afbeelding. De
-   tegelverhouding verschilt per aantal foto's, net als bij een social-media-
-   post met meerdere foto's: 2 naast elkaar, 3 één groot + twee klein, 4+ een
-   vast 2x2-raster met "+N" op de laatste tegel voor de rest van de post. */
-.fotokaart-post-grid{ display:grid; gap:2px; aspect-ratio:1; }
-.fotokaart-post-grid.telt-2{ grid-template-columns:1fr 1fr; }
-.fotokaart-post-grid.telt-3{ grid-template-columns:1.4fr 1fr; }
-.fotokaart-post-grid.telt-3 button:first-child{ grid-row:span 2; }
-.fotokaart-post-grid.telt-4{ grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; }
-.fotokaart-post-grid button{
-  position:relative; display:block; width:100%; height:100%;
-  padding:0; margin:0; border:0; background:none; cursor:pointer; overflow:hidden;
-}
-.fotokaart-post-grid img{ display:block; width:100%; height:100%; object-fit:cover; background:rgba(0,0,0,0.2); }
-.fotokaart-post-meer{
-  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-  background:rgba(10,10,8,0.55); color:#fff; font-size:15px; font-weight:700;
-}
-
 /* dialoog met het uploadveld: de form zelf is al een glaskaart (.uploadveld
    .glas), de dialoog is alleen een neutrale drager met een donkere backdrop */
 dialog.foto-invoegen{
@@ -3666,7 +3646,28 @@ body.meekijken::after{
 .deel-acties [hidden], .foto-popup-deelkeuze[hidden], .foto-popup-deelkeuze [hidden]{ display:none; }
 .deel-slot{ margin-top:1.8rem; }
 .deel-slot .knop:disabled, .deel-acties .knop:disabled{ opacity:.5; cursor:default; }
-.deel-los{ margin-top:1rem; }
+.deel-slot .knop-stil{ width:100%; min-height:50px; margin-bottom:.7rem; }
+/* waar je bent: 1 Foto's, 2 Tekst, 3 Delen, met een lijn ertussen */
+.deel-stappen{ list-style:none; margin:0 0 1.2rem; padding:0; display:flex; }
+.deel-stappen li{ flex:1; position:relative; text-align:center; font-size:12.5px; font-weight:600; color:rgba(255,255,255,0.62); }
+.deel-stappen li + li::before{
+  content:''; position:absolute; top:15px; right:calc(50% + 22px); left:calc(-50% + 22px); height:2px; border-radius:2px; background:rgba(255,255,255,0.18);
+}
+.deel-stappen li.klaar + li::before{ background:var(--accent); }
+.deel-stappen a, .deel-stappen span{ display:inline-flex; flex-direction:column; align-items:center; gap:.3rem; min-width:64px; color:inherit; text-decoration:none; }
+.deel-stappen b{
+  display:flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%;
+  font-size:14px; background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.2);
+}
+.deel-stappen .nu{ color:#fff; }
+.deel-stappen .nu b{ background:var(--accent); border-color:var(--accent); color:var(--ink); }
+.deel-stappen .klaar b{ border-color:var(--accent); color:var(--hi); }
+/* wijzigen en verwijderen: wel te vinden, niet in de weg */
+.deel-onder{ display:flex; justify-content:center; gap:1rem; margin-top:1.4rem; }
+.deel-onder button{
+  min-height:44px; padding:0 .8rem; border:0; background:none; cursor:pointer;
+  font-family:'Inter',sans-serif; font-size:13.5px; color:rgba(255,255,255,0.66); text-decoration:underline; text-underline-offset:3px;
+}
 .deel-overzicht{ list-style:none; margin:0 0 1rem; padding:0; display:grid; gap:.5rem; }
 .deel-overzicht a{
   display:flex; align-items:center; justify-content:space-between; gap:.8rem; min-height:52px; padding:.6rem .9rem;
@@ -3675,7 +3676,14 @@ body.meekijken::after{
 }
 .deel-overzicht small{ display:block; font-size:12px; color:rgba(255,255,255,0.62); }
 .deel-overzicht .soort-badge{ flex-shrink:0; }
-.deel-jaar{ font-size:.8em; color:rgba(255,255,255,0.62); }
+/* de tijdlijn: links de lijn met een stip per dag */
+.deel-tijdlijn{ list-style:none; margin:0; padding:0; }
+.deel-tijdlijn li{ position:relative; padding:0 0 1.4rem 1.5rem; }
+.deel-tijdlijn li::before{ content:''; position:absolute; left:5px; top:.65rem; bottom:-.65rem; width:2px; background:rgba(255,255,255,0.18); }
+.deel-tijdlijn li:last-child::before{ bottom:1.4rem; }
+.deel-tijdlijn li::after{ content:''; position:absolute; left:0; top:.3rem; width:12px; height:12px; border-radius:50%; background:var(--accent); }
+.deel-tijdlijn h2{ margin:0 0 .6rem; font-family:'Inter',sans-serif; font-size:14px; font-style:normal; font-weight:600; line-height:1.3; color:#fff; }
+.deel-tijdlijn h2::first-letter{ text-transform:uppercase; }
 .deel-raster{ display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:.5rem; }
 .deel-raster.groot{ grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:.7rem; }
 .deel-tegel{ position:relative; display:block; margin:0; aspect-ratio:1; border-radius:16px; overflow:hidden; cursor:pointer; }
@@ -3691,9 +3699,19 @@ body.meekijken::after{
 .deel-tegel input:checked ~ img{ opacity:.72; }
 .deel-tegel:focus-within{ outline:2px solid rgba(var(--accent-rgb),0.9); outline-offset:2px; }
 /* blijft in beeld, zodat je bij veel foto's niet naar onderen hoeft */
-.deel-voet{ position:sticky; bottom:1rem; z-index:5; margin-top:1.4rem; }
+.deel-voet{ position:sticky; bottom:1rem; z-index:5; }
+.deel-voet .knop:disabled{ background:#3b3f34; color:rgba(255,255,255,0.75); cursor:default; }
+.deel-gekozen{
+  list-style:none; margin:0 0 .5rem; padding:.6rem; display:flex; gap:.5rem; overflow-x:auto; scrollbar-width:none; position:relative;
+  border-radius:20px; background:rgba(29,31,24,0.96); border:1px solid rgba(255,255,255,0.18);
+}
+.deel-gekozen[hidden]{ display:none; }
+.deel-gekozen::-webkit-scrollbar{ display:none; }
+.deel-gekozen li{ flex:0 0 auto; }
+.deel-gekozen button{ display:block; width:52px; padding:0; border:0; background:none; cursor:pointer; color:rgba(255,255,255,0.8); font-family:'Inter',sans-serif; font-size:11px; }
+.deel-gekozen img{ display:block; width:52px; height:52px; margin-bottom:.25rem; border-radius:12px; object-fit:cover; }
 @media (max-width:700px){ .deel-voet{ bottom:calc(5.6rem + env(safe-area-inset-bottom)); } }
-/* het maakscherm: foto's naast elkaar om door te vegen, met onder elke foto
+/* stap 2: foto's naast elkaar om door te vegen, met onder elke foto
    wat erop komt */
 .deel-strook{
   list-style:none; margin:0 -1rem; padding:.2rem 1rem .6rem; display:flex; gap:.8rem;
@@ -3711,17 +3729,11 @@ body.meekijken::after{
 }
 .deel-knopje[hidden]{ display:none; }
 .deel-knopje svg{ width:18px; height:18px; }
-/* linksboven staat het label, rechtsboven het logo, linksonder de tekst */
-.deel-knopje.weg{ top:auto; left:auto; right:.5rem; bottom:.5rem; }
 .deel-knopje.eerder{ left:.5rem; top:50%; margin-top:-20px; }
 .deel-knopje.later{ right:.5rem; top:50%; margin-top:-20px; }
 .deel-kaart .keuzes{ flex-wrap:nowrap; }
 .deel-kaart .keuzepil{ flex:1 1 auto; }
 .deel-kaart .keuzepil .vlak{ width:100%; padding:.4rem .6rem; }
-.deel-erbij{ flex-basis:150px; }
-.deel-erbij .fotokaart-nieuw{ aspect-ratio:auto; height:min(312px, 90vw); text-decoration:none; }
-.deel-reel{ margin-top:1.3rem; }
-.deel-reel [hidden]{ display:none; }
 .deel-status{ min-height:1.4em; margin:.6rem 0 0; font-size:13px; text-align:center; color:rgba(255,255,255,0.62); }
 .deel-overzicht img{ flex-shrink:0; width:46px; height:46px; border-radius:12px; object-fit:cover; background:rgba(0,0,0,0.2); }
 .deel-naam{ flex:1; min-width:0; }

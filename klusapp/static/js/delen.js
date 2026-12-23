@@ -1,36 +1,65 @@
-/* Dossiers en posts (delen/): aantal gekozen foto's, volgorde, wachten op de
-   reel, en delen via het deelmenu van de telefoon. */
+/* Dossiers en posts (delen/), in drie stappen: foto's kiezen op de tijdlijn,
+   tekst erbij, en delen via het deelmenu van de telefoon. */
 (function () {
-  /* ── Kiezen ── */
+  /* ── Stap 1: kiezen ──
+     Wat je kiest komt onderin op volgorde te staan, oudste eerst: zo staat
+     het straks ook in de post. Tik daar op een foto om hem eraf te halen. */
   var kiezen = document.querySelector(".deel-kiezen");
   if (kiezen) {
     var teller = document.getElementById("deel-aantal");
-    var tel = function () {
-      var aantal = kiezen.querySelectorAll('input[name="foto"]:checked').length;
-      teller.textContent = aantal ? "Verder met " + aantal + (aantal === 1 ? " foto" : " foto's") : "Verder";
+    var gekozen = document.getElementById("deel-gekozen");
+    var verder = teller.parentNode;
+    var maximum = Number(kiezen.dataset.maximum);
+    var bij = function (laatste) {
+      // De tijdlijn staat nieuwste eerst, dus omgekeerd is oudste eerst.
+      var vinkjes = Array.from(kiezen.querySelectorAll('input[name="foto"]:checked')).reverse();
+      gekozen.textContent = "";
+      vinkjes.forEach(function (vinkje, plek) {
+        var punt = document.createElement("li");
+        var knop = document.createElement("button");
+        var img = document.createElement("img");
+        var dag = document.createElement("span");
+        knop.type = "button";
+        knop.setAttribute("aria-label", "Foto " + (plek + 1) + " van " + vinkje.dataset.dag + " eraf halen");
+        img.src = vinkje.parentNode.querySelector("img").src;
+        img.alt = "";
+        dag.textContent = vinkje.dataset.dag;
+        knop.append(img, dag);
+        knop.addEventListener("click", function () { vinkje.checked = false; bij(); });
+        punt.appendChild(knop);
+        gekozen.appendChild(punt);
+        if (vinkje === laatste) gekozen.scrollLeft = punt.offsetLeft - gekozen.clientWidth / 2;
+      });
+      var aantal = vinkjes.length;
+      gekozen.hidden = !aantal;
+      verder.disabled = !aantal || aantal > maximum;
+      teller.textContent = aantal > maximum
+        ? "Hoogstens " + maximum + " foto's, je koos er " + aantal
+        : aantal ? "Volgende met " + aantal + (aantal === 1 ? " foto" : " foto's") : "Kies een foto";
     };
-    kiezen.addEventListener("change", tel);
-    tel();
+    kiezen.addEventListener("change", function (e) { bij(e.target.checked ? e.target : null); });
+    // Terug met de terugknop: de browser zet de vinkjes soms pas later terug.
+    window.addEventListener("pageshow", function () { bij(); });
+    bij();
+    var eerste = kiezen.querySelector('input[name="foto"]:checked');
+    if (eerste) eerste.parentNode.scrollIntoView({ block: "center" });
   }
 
-  /* ── Maken: opslaan terwijl je bezig bent ──
+  /* ── Stap 2: opslaan terwijl je bezig bent ──
      Eén verzoek tegelijk. Een ouder verzoek dat na een nieuwer aankomt, zou
      anders je laatste woorden weer terugdraaien. */
   var formulier = document.getElementById("deel-formulier");
   if (formulier) {
     var strook = formulier.querySelector(".deel-strook");
     var status = document.getElementById("deel-status");
-    var akkoord = document.getElementById("deel-akkoord");
-    var reel = document.getElementById("deel-reel");
-    var maken = reel.querySelector("[data-maken]");
     var gewijzigd = false, bezig = null, klok = null;
 
-    var kaarten = function () { return Array.from(strook.querySelectorAll(".deel-kaart:not(.deel-erbij)")); };
+    var kaarten = function () { return Array.from(strook.querySelectorAll(".deel-kaart")); };
     // Waar het voorbeeld van een kaart van afhangt; alleen verversen als dat verandert.
     var kenmerk = function (kaart, plek) {
-      var label = kaart.querySelector("input[type=radio]:checked");
+      var label = kaart.querySelector("input[type=checkbox]:checked");
       return [label ? label.value : "", kaart.querySelector("input[type=text]").value.trim(),
-        plek === 0 ? formulier.elements.titel.value.trim() : ""].join("|");
+        plek === 0 ? "eerste" : ""].join("|");
     };
     var getoond = new Map();
     var knoppen = function () {
@@ -39,19 +68,7 @@
         kaart.querySelector(".eerder").hidden = plek === 0;
         kaart.querySelector(".later").hidden = plek === alle.length - 1;
       });
-      akkoord.disabled = !alle.length || reel.dataset.nu === "bezig";
     };
-    var reelStand = function (stand) {
-      if (stand === reel.dataset.nu || stand === "bezig") return;
-      reel.dataset.nu = stand;
-      if (stand === "") {
-        reel.querySelectorAll("video, [role=status]").forEach(function (el) { el.remove(); });
-        maken.hidden = false;
-        maken.querySelector("[data-vervallen]").hidden = false;
-        knoppen();
-      }
-    };
-
     var bewaar = function () {
       clearTimeout(klok);
       klok = null;
@@ -72,7 +89,6 @@
           bezig = null;
           if (!antwoord) return false;
           status.textContent = "Alles is opgeslagen";
-          reelStand(antwoord.reel);
           stand.forEach(function (nu, kaart) {
             var img = kaart.querySelector("[data-voorbeeld]");
             if (img && getoond.get(kaart) !== nu) img.src = img.src.split("?")[0] + "?v=" + Date.now();
@@ -95,29 +111,28 @@
       klok = setTimeout(bewaar, wacht);
     };
 
-    formulier.addEventListener("input", function (e) { veranderd(e.target.type === "radio" ? 0 : 700); });
+    formulier.addEventListener("input", function (e) {
+      if (e.target.type !== "checkbox") { veranderd(700); return; }
+      // Voor of na, niet allebei; nog eens tikken zet het uit.
+      if (e.target.checked) {
+        e.target.closest(".keuzes").querySelectorAll("input").forEach(function (ander) {
+          if (ander !== e.target) ander.checked = false;
+        });
+      }
+      veranderd(0);
+    });
     formulier.addEventListener("click", function (e) {
       var schuif = e.target.closest("[data-schuif]");
-      var weg = e.target.closest("[data-weg]");
-      if (!schuif && !weg) return;
-      var kaart = (schuif || weg).closest(".deel-kaart");
-      if (schuif) {
-        if (schuif.dataset.schuif === "-1") strook.insertBefore(kaart, kaart.previousElementSibling);
-        else strook.insertBefore(kaart.nextElementSibling, kaart);
-        kaart.scrollIntoView({ block: "nearest", inline: "center" });
-      } else {
-        var veld = document.createElement("input");
-        veld.type = "hidden";
-        veld.name = "weg";
-        veld.value = kaart.querySelector("[name=volgorde]").value;
-        formulier.appendChild(veld);
-        kaart.remove();
-      }
+      if (!schuif) return;
+      var kaart = schuif.closest(".deel-kaart");
+      if (schuif.dataset.schuif === "-1") strook.insertBefore(kaart, kaart.previousElementSibling);
+      else strook.insertBefore(kaart.nextElementSibling, kaart);
+      kaart.scrollIntoView({ block: "nearest", inline: "center" });
       knoppen();
       veranderd(300);
     });
 
-    // Reel of akkoord: eerst een lopende opslag laten landen.
+    // Volgende: eerst een lopende opslag laten landen.
     formulier.addEventListener("submit", function (e) {
       clearTimeout(klok);
       if (bezig) {
@@ -146,19 +161,21 @@
 
     kaarten().forEach(function (kaart, plek) { getoond.set(kaart, kenmerk(kaart, plek)); });
     knoppen();
+  }
 
+  /* ── Stap 3: wachten op de reel ── */
+  var reel = document.getElementById("deel-reel");
+  if (reel) {
     var kijk = function () {
-      if (reel.dataset.nu !== "bezig") return; // intussen iets veranderd
       fetch(reel.dataset.stand, { credentials: "same-origin" })
         .then(function (r) { return r.json(); })
         .then(function (antwoord) {
-          if (reel.dataset.nu !== "bezig") return;
-          if (antwoord.stand === "bezig") { setTimeout(kijk, 3000); return; }
-          bewaar().then(function () { if (reel.dataset.nu === "bezig") location.reload(); });
+          if (antwoord.stand === "bezig") setTimeout(kijk, 3000);
+          else location.reload();
         })
         .catch(function () { setTimeout(kijk, 6000); });
     };
-    if (reel.dataset.nu === "bezig") setTimeout(kijk, 3000);
+    setTimeout(kijk, 3000);
   }
 
   /* ── Kopiëren ── */
@@ -180,6 +197,7 @@
   var link = document.getElementById("deel-link");
   if (link && navigator.share) {
     link.hidden = false;
+    document.getElementById("deel-link-kopie").hidden = true; // zit al in het deelmenu
     link.addEventListener("click", function () {
       navigator.share({ url: link.dataset.link }).catch(function () {});
     });
@@ -187,7 +205,7 @@
 
   /* ── Beelden en reel ──
      Vooraf ophalen: een telefoon opent het deelmenu alleen vlak na de tik.
-     Kan dit toestel geen bestanden delen, dan blijft Alles downloaden over. */
+     Kan dit toestel geen bestanden delen, dan blijft Downloaden over. */
   var social = document.getElementById("deel-social");
   if (!social) return;
   function haal(url, naam, type) {
@@ -224,7 +242,7 @@
       knop.textContent = tekst;
       knop.addEventListener("click", function () {
         if (!navigator.canShare({ files: bestanden })) {
-          alert("Zoveel bestanden kan dit toestel niet tegelijk delen. Kies Alles downloaden.");
+          alert("Zoveel bestanden kan dit toestel niet tegelijk delen. Kies Downloaden.");
           return;
         }
         navigator.share({ files: bestanden }).catch(function () {});

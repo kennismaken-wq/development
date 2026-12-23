@@ -1,0 +1,59 @@
+{% comment %} Stap 3: bekijken, akkoord, en dan pas de knoppen om te delen. Na
+   akkoord verandert er niets meer; Wijzigen haalt het akkoord eraf. {% endcomment %}
+{% if publicatie.akkoord %}
+  <p class="deel-akkoord">Akkoord van {{ publicatie.akkoord_door.naam|default:"onbekend" }} · {{ publicatie.akkoord_op|date:"j F, H:i" }}</p>
+  {% if publicatie.is_social %}
+    <p class="uitleg">{% if publicatie.tekst %}Kopieer eerst de tekst. Deel daarna naar Instagram en plak hem erbij.{% else %}Deel naar Instagram en plaats het daar zelf.{% endif %}</p>
+    <div class="deel-acties" id="deel-social" data-naam="de-groene-m">
+      {% if publicatie.tekst %}<button type="button" class="knop-stil" data-kopieer="{{ publicatie.tekst }}">Tekst kopiëren</button>{% endif %}
+      <button type="button" class="knop" data-deel="beelden">Foto's delen</button>
+      {% if publicatie.reel_nu == "klaar" %}<button type="button" class="knop" data-deel="reel" data-reel="{% url 'publicatie_reel' publicatie.pk %}">Reel delen</button>{% endif %}
+      <a class="knop-stil" href="{% url 'publicatie_download' publicatie.pk %}">Downloaden</a>
+    </div>
+  {% else %}
+    <p class="uitleg">De klant krijgt een link naar deze foto's. Iedereen met de link kan ze zien.</p>
+    <div class="deel-acties">
+      <a class="knop" href="{{ mail_link }}">Mailen naar de klant</a>
+      <button type="button" class="knop-stil" id="deel-link" data-link="{{ link }}" hidden>Link appen</button>
+      <button type="button" class="knop-stil" id="deel-link-kopie" data-kopieer="{{ link }}">Link kopiëren</button>
+      <a class="knop-stil" href="{{ link }}" target="_blank" rel="noopener">Bekijken als klant</a>
+    </div>
+  {% endif %}
+{% else %}
+  <p class="uitleg">{% if publicatie.is_social %}Zo komt het eruit te zien.{% else %}Dit krijgt de klant te zien.{% endif %} Klopt het? Geef dan akkoord.</p>
+{% endif %}
+
+{% if publicatie.reel_nu == "klaar" %}
+  <video class="deel-video" src="{% url 'publicatie_reel' publicatie.pk %}" controls playsinline preload="metadata"></video>
+{% endif %}
+<div class="deel-raster groot">
+  {% for foto in fotos %}
+    {% if publicatie.is_social %}
+      <img class="deel-beeld" data-beeld src="{% url 'publicatie_beeld' publicatie.pk foto.pk %}" alt="Beeld {{ forloop.counter }}" loading="lazy">
+    {% else %}
+      <figure class="deel-figuur"><img src="{% url 'media_bestand' foto.bijlage.thumbnail.name|default:foto.bijlage.bestand.name %}" alt="" loading="lazy">
+        {% if foto.label or foto.tekst %}<figcaption>{% if foto.label %}<b>{{ foto.get_label_display }}</b> {% endif %}{{ foto.tekst }}</figcaption>{% endif %}</figure>
+    {% endif %}
+  {% endfor %}
+</div>
+{% if publicatie.titel and not publicatie.is_social %}<h2 class="sectiekop">{{ publicatie.titel }}</h2>{% endif %}
+{% if publicatie.tekst %}<p class="deel-tekst">{{ publicatie.tekst|linebreaksbr }}</p>{% endif %}
+
+{% if not publicatie.akkoord %}
+  <form method="post" action="{% url 'publicatie_opslaan' publicatie.pk %}" class="deel-slot">
+    {% csrf_token %}
+    {% if publicatie.reel_nu == "bezig" %}
+      <p class="uitleg" role="status" id="deel-reel" data-stand="{% url 'publicatie_reel_stand' publicatie.pk %}">De {% if publicatie.is_social %}reel{% else %}video{% endif %} wordt gemaakt. Dat duurt ongeveer een minuut.</p>
+    {% elif publicatie.reel_nu != "klaar" and reel_mag %}
+      {% if publicatie.reel_nu == "mislukt" %}<p class="fout">De video maken is niet gelukt. Probeer het nog eens.</p>{% endif %}
+      <button type="submit" name="actie" value="reel" class="knop-stil">{% if publicatie.is_social %}Ook een reel maken{% else %}Ook een video maken{% endif %}</button>
+    {% endif %}
+    <button type="submit" name="actie" value="akkoord" class="knop"{% if publicatie.reel_nu == "bezig" or not fotos %} disabled{% endif %}>Akkoord</button>
+  </form>
+{% endif %}
+<div class="deel-onder">
+  {% if publicatie.akkoord %}
+    <form method="post" action="{% url 'publicatie_intrekken' publicatie.pk %}">{% csrf_token %}<button type="submit">Wijzigen</button></form>
+  {% endif %}
+  <form method="post" action="{% url 'publicatie_verwijderen' publicatie.pk %}" onsubmit="return confirm('Dit verwijderen? De foto\'s zelf blijven staan.');">{% csrf_token %}<button type="submit">Verwijderen</button></form>
+</div>

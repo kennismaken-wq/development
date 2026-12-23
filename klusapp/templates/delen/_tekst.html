@@ -1,0 +1,35 @@
+{% comment %} Stap 2: wat er op en bij de foto's komt. Alles mag leeg blijven.
+   static/js/delen.js slaat op terwijl je bezig bent en ververst het
+   voorbeeld; Volgende slaat ook zelf op, dus het werkt ook zonder. {% endcomment %}
+<form method="post" action="{% url 'publicatie_opslaan' publicatie.pk %}" id="deel-formulier">
+  {% csrf_token %}
+  <p class="uitleg">Zet er tekst bij als je wilt. Leeg laten mag ook.</p>
+  <ol class="deel-strook">
+    {% for foto in fotos %}
+      <li class="deel-kaart">
+        <input type="hidden" name="volgorde" value="{{ foto.pk }}">
+        <div class="deel-voorbeeld{% if not publicatie.is_social %} vierkant{% endif %}">
+          <img {% if publicatie.is_social %}data-voorbeeld{% endif %} src="{% if publicatie.is_social %}{% url 'publicatie_beeld' publicatie.pk foto.pk %}{% else %}{% url 'media_bestand' foto.bijlage.bestand.name %}{% endif %}" alt="Foto {{ forloop.counter }}">
+          <button type="button" class="deel-knopje eerder" data-schuif="-1" aria-label="Naar voren" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <button type="button" class="deel-knopje later" data-schuif="1" aria-label="Naar achteren" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="keuzes" role="group" aria-label="Voor of na">
+          {% for waarde, label in labels %}{% if waarde %}
+            <label class="keuzepil kies"><input type="checkbox" name="label-{{ foto.pk }}" value="{{ waarde }}"{% if foto.label == waarde %} checked{% endif %}><span class="vlak">{{ label }}</span></label>
+          {% endif %}{% endfor %}
+        </div>
+        <input type="text" name="tekst-{{ foto.pk }}" maxlength="120" value="{{ foto.tekst }}" placeholder="Tekst op de foto" aria-label="Tekst op foto {{ forloop.counter }}">
+      </li>
+    {% endfor %}
+  </ol>
+  {% if publicatie.titel %}
+    <label for="deel-titel">Titel</label>
+    <input type="text" id="deel-titel" name="titel" maxlength="80" value="{{ publicatie.titel }}">
+  {% endif %}
+  <label for="deel-tekst">{% if publicatie.is_social %}Tekst onder de post{% else %}Bericht aan de klant{% endif %}</label>
+  <textarea id="deel-tekst" name="tekst" rows="3" maxlength="2200" data-dicteer>{{ publicatie.tekst }}</textarea>
+  <div class="deel-slot">
+    <button type="submit" name="actie" value="verder" class="knop">Volgende</button>
+    <p class="deel-status" id="deel-status" role="status"></p>
+  </div>
+</form>
